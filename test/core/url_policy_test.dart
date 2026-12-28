@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hubwren/core/network/url_policy.dart';
+import 'package:hubwren/core/domain/url_policy.dart';
 
 void main() {
   const allowed = [

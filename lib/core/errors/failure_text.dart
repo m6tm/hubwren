@@ -38,6 +38,9 @@ FailureText describe(AppFailure failure, AppLocalizations l10n) {
       l10n.errorOAuthHost(host),
       signIn,
     ),
+    OAuthNotOffered() => FailureText(l10n.errorOAuthNotOffered, url),
+    OAuthUnsafe() => FailureText(l10n.errorOAuthUnsafe),
+    OAuthClientNeeded() => FailureText(l10n.errorOAuthClient, url),
     McpNotConnected() => FailureText(l10n.errorMcpNotConnected, retry),
     McpServerError(:final code) => FailureText(
       l10n.errorMcpServer(code),

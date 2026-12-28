@@ -27,6 +27,7 @@ class Servers extends Table {
   TextColumn get name => text()();
   TextColumn get url => text()();
   TextColumn get transport => textEnum<McpTransport>().nullable()();
+  TextColumn get detectedTransport => textEnum<McpTransport>().nullable()();
   BoolColumn get isGateway => boolean()();
   TextColumn get headers => text().map(const JsonObjectConverter())();
   TextColumn get secretHeaderNames => text().map(const JsonListConverter())();
@@ -36,6 +37,17 @@ class Servers extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Dernier contenu connu d'un serveur, à part pour ne pas alourdir la liste.
+@DataClassName('ServerCatalogRow')
+class ServerCatalogs extends Table {
+  TextColumn get serverId =>
+      text().references(Servers, #id, onDelete: KeyAction.cascade)();
+  TextColumn get content => text().map(const JsonObjectConverter())();
+
+  @override
+  Set<Column> get primaryKey => {serverId};
 }
 
 @DataClassName('AiProviderRow')
@@ -143,6 +155,7 @@ class Settings extends Table {
 @DriftDatabase(
   tables: [
     Servers,
+    ServerCatalogs,
     AiProviders,
     Conversations,
     ConversationServers,
@@ -167,10 +180,23 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
-  /// `steps[n]` fait passer la base de la version n - 1 à n.
-  Map<int, Future<void> Function(Migrator m)> get steps => const {};
+  /// `steps[n]` fait passer la base de la version n - 1 à n. En SQL, pour
+  /// qu'une étape ne change pas quand les tables évoluent ensuite.
+  Map<int, Future<void> Function(Migrator m)> get steps => {
+    2: (_) async {
+      await customStatement(
+        'ALTER TABLE servers ADD COLUMN detected_transport TEXT NULL',
+      );
+      await customStatement(
+        'CREATE TABLE server_catalogs ('
+        'server_id TEXT NOT NULL REFERENCES servers (id) ON DELETE CASCADE, '
+        'content TEXT NOT NULL, '
+        'PRIMARY KEY (server_id))',
+      );
+    },
+  };
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

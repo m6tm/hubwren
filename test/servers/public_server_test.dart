@@ -19,7 +19,7 @@ void main() {
     test('$url : connexion et liste des outils', () async {
       final log = <String>[];
       final client = McpDartClient(
-        httpClient: () => LoggingHttpClient(
+        httpClient: (_) => LoggingHttpClient(
           log.add,
           inner: http.Client(),
           withHeaderNames: true,

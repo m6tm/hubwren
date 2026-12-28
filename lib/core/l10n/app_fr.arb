@@ -220,5 +220,244 @@
   "actionOpenSettings": "Ouvrir les réglages",
   "actionCheckUrl": "Vérifier l'adresse",
   "actionSignIn": "Se connecter",
-  "startupFailed": "Hubwren n'a pas pu démarrer"
+  "startupFailed": "Hubwren n'a pas pu démarrer",
+  "errorOAuthNotOffered": "Ce serveur refuse l'accès sans proposer de page de connexion. Ajoutez l'en-tête d'authentification qu'il demande.",
+  "errorOAuthUnsafe": "La connexion de ce serveur n'est pas assez sûre (PKCE absent).",
+  "errorOAuthClient": "Ce service n'accepte pas l'enregistrement automatique. Créez un identifiant client chez lui, puis saisissez-le dans la fiche du serveur.",
+  "signInReturnMessage": "Connexion terminée. Vous pouvez revenir dans Hubwren.",
+  "actionCancel": "Annuler",
+  "actionSave": "Enregistrer",
+  "actionEdit": "Modifier",
+  "actionDelete": "Supprimer",
+  "actionRefresh": "Rafraîchir",
+  "actionSignOut": "Se déconnecter",
+  "actionContinue": "Continuer",
+  "actionCopy": "Copier",
+  "copied": "Copié",
+  "serverAdd": "Ajouter un serveur",
+  "serverEdit": "Modifier le serveur",
+  "serversEmptyHint": "Un serveur MCP donne des outils à l'IA : notes, agenda, code…",
+  "serverMenu": "Actions pour {name}",
+  "@serverMenu": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverEnable": "Activer {name}",
+  "@serverEnable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverViaGateway": "via passerelle",
+  "serverToolCount": "{count, plural, =0{aucun outil} one{{count} outil} other{{count} outils}}",
+  "@serverToolCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverResourceCount": "{count, plural, =0{aucune ressource} one{{count} ressource} other{{count} ressources}}",
+  "@serverResourceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverPromptCount": "{count, plural, =0{aucun prompt} one{{count} prompt} other{{count} prompts}}",
+  "@serverPromptCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusDisabled": "Désactivé",
+  "statusConnecting": "Connexion…",
+  "statusConnected": "Connecté",
+  "statusAuthRequired": "Connexion à un compte requise",
+  "statusOffline": "Hors ligne",
+  "statusOfflineRetry": "Hors ligne, nouvel essai prévu",
+  "statusError": "Erreur",
+  "serverDeleteTitle": "Supprimer {name} ?",
+  "@serverDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverDeleteBody": "Ses clés, sa connexion et les autorisations de ses outils seront effacées de ce téléphone. Le serveur lui-même n'est pas touché.",
+  "serverGone": "Ce serveur n'existe plus.",
+  "fieldName": "Nom",
+  "fieldUrl": "Adresse",
+  "fieldUrlHint": "https://exemple.com/mcp",
+  "fieldTransport": "Transport",
+  "transportAuto": "Automatique (conseillé)",
+  "transportHttp": "Streamable HTTP",
+  "transportSse": "HTTP+SSE (ancien)",
+  "fieldGateway": "Via une passerelle",
+  "gatewayHelp": "Un serveur « stdio » tourne sur un ordinateur et ne peut pas fonctionner sur un téléphone. Une passerelle, lancée sur cet ordinateur, le rend joignable par une adresse web. Saisissez l'adresse de la passerelle. Vous pouvez utiliser celle de votre choix.",
+  "gatewayHelpTitle": "Qu'est-ce qu'une passerelle ?",
+  "gatewayWrongUrl": "Cette adresse ne ressemble pas à un serveur MCP. Est-ce bien l'adresse de la passerelle, avec son chemin (souvent /mcp ou /sse) ?",
+  "headers": "En-têtes",
+  "headersHelp": "Facultatif. Certains serveurs demandent une clé, souvent dans l'en-tête Authorization.",
+  "headerAdd": "Ajouter un en-tête",
+  "headerRemove": "Retirer l'en-tête",
+  "headerName": "Nom de l’en-tête",
+  "headerValue": "Valeur",
+  "headerStored": "Enregistrée. Laisser vide pour la garder.",
+  "headerSensitive": "Valeur secrète",
+  "headerSensitiveHelp": "Gardée dans le coffre du téléphone",
+  "secretShow": "Afficher la valeur",
+  "secretHide": "Masquer la valeur",
+  "oauthAdvanced": "Connexion OAuth avancée",
+  "oauthAdvancedHelp": "À remplir seulement si le service refuse l'enregistrement automatique. Adresse de retour à déclarer chez lui : {uri}",
+  "@oauthAdvancedHelp": {
+    "placeholders": {
+      "uri": {
+        "type": "String"
+      }
+    }
+  },
+  "oauthClientId": "Identifiant client",
+  "oauthClientSecret": "Secret client (facultatif)",
+  "draftNameMissing": "Donnez un nom à ce serveur.",
+  "draftUrlInvalid": "Adresse incomplète. Exemple : https://exemple.com/mcp",
+  "draftUrlInsecure": "http:// n'est accepté que sur votre réseau local. Utilisez https://.",
+  "draftUrlSecret": "Cette adresse contient une clé ou un mot de passe. Retirez-les et placez-les dans un en-tête.",
+  "draftUrlDuplicate": "« {name} » utilise déjà cette adresse.",
+  "@draftUrlDuplicate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "draftHeaderName": "Nom invalide : ni espace, ni accent.",
+  "draftHeaderReserved": "Cet en-tête est géré par l'app.",
+  "draftHeaderDuplicate": "Cet en-tête est déjà dans la liste.",
+  "draftHeaderValueMissing": "Saisissez une valeur.",
+  "draftHeaderValue": "Caractères non acceptés dans un en-tête.",
+  "discardTitle": "Abandonner les modifications ?",
+  "discardKeep": "Continuer la saisie",
+  "discardConfirm": "Abandonner",
+  "testRun": "Tester la connexion",
+  "testStop": "Arrêter le test",
+  "testAddress": "Contrôle de l'adresse",
+  "testNetwork": "Recherche du serveur",
+  "testSecurity": "Contrôle du certificat",
+  "testProtocol": "Dialogue MCP",
+  "testAuth": "Authentification",
+  "testContent": "Lecture des outils",
+  "testSuccess": "{name} {version} répond",
+  "@testSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "testHintUnreachable": "Vérifiez l'adresse, puis que le serveur est allumé et sur le même réseau que ce téléphone.",
+  "testHintSecure": "Demandez au responsable du serveur une adresse en https://, ou passez par votre réseau local.",
+  "testHintCertificate": "Le certificat du serveur est expiré, ou n'est pas reconnu par le téléphone. Il doit être corrigé sur le serveur.",
+  "testHintAuth": "Vérifiez vos en-têtes. Si le serveur utilise un compte, enregistrez-le puis touchez « Se connecter ».",
+  "testHintProtocol": "L'adresse répond, mais pas en MCP. Vérifiez son chemin (souvent /mcp ou /sse). Pour un serveur stdio, il faut une passerelle.",
+  "testHintSlow": "Le serveur est joignable, mais trop lent. Réessayez dans un moment.",
+  "signInTrustTitle": "Se connecter par {host} ?",
+  "@signInTrustTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "signInTrustBody": "Le serveur {server} confie la connexion à un autre site : {host}. Continuez seulement si vous le connaissez.",
+  "@signInTrustBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "signInWaitTitle": "Connexion dans le navigateur",
+  "signInWaitBody": "Terminez la connexion dans le navigateur, puis revenez ici.",
+  "tabTools": "Outils",
+  "tabResources": "Ressources",
+  "tabPrompts": "Prompts",
+  "detailVersion": "{name} {version}, protocole {protocol}",
+  "@detailVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "protocol": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogStale": "Dernier contenu connu. Le serveur ne répond pas pour le moment.",
+  "catalogPartial": "Une partie du contenu n'a pas pu être lue.",
+  "toolSearch": "Rechercher un outil",
+  "toolsEmpty": "Ce serveur ne propose aucun outil.",
+  "toolsNoMatch": "Aucun outil ne correspond.",
+  "toolReadOnly": "Lecture seule",
+  "toolModifies": "Peut modifier des données",
+  "toolHintNotice": "Indication donnée par le serveur, que l'app ne peut pas vérifier.",
+  "ruleAsk": "Demander",
+  "ruleAllow": "Toujours autoriser",
+  "ruleBlock": "Bloqué",
+  "toolParameters": "Paramètres",
+  "toolNoParameters": "Aucun paramètre.",
+  "parameterRequired": "obligatoire",
+  "parameterChoices": "Valeurs : {values}",
+  "@parameterChoices": {
+    "placeholders": {
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "toolSchema": "Schéma complet",
+  "resourcesEmpty": "Ce serveur ne propose aucune ressource.",
+  "resourceTemplates": "Ressources à compléter",
+  "resourceBinary": "Contenu binaire, {size}. Il ne peut pas être affiché ici.",
+  "@resourceBinary": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "resourceTruncated": "Texte long : seul le début est affiché ({size} au total).",
+  "@resourceTruncated": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "resourceNoContent": "Cette ressource est vide.",
+  "resourceCopyUri": "Copier l'adresse",
+  "promptsEmpty": "Ce serveur ne propose aucun prompt.",
+  "promptRun": "Générer",
+  "promptArgumentMissing": "Ce champ est obligatoire.",
+  "promptFromUser": "Utilisateur",
+  "promptFromAssistant": "Assistant",
+  "promptNotText": "Ce contenu n'est pas du texte."
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:hubwren/app/di/domain_providers.dart';
+import 'package:hubwren/core/domain/connectivity.dart';
 import 'package:hubwren/core/domain/secret.dart';
 import 'package:hubwren/core/domain/secret_store.dart';
 import 'package:hubwren/core/errors/result.dart';
@@ -9,11 +10,15 @@ import 'package:hubwren/features/chat/domain/conversation.dart';
 import 'package:hubwren/features/chat/domain/message.dart';
 import 'package:hubwren/features/permissions/domain/action_log.dart';
 import 'package:hubwren/features/permissions/domain/tool_rule.dart';
+import 'package:hubwren/features/servers/domain/connection_tester.dart';
+import 'package:hubwren/features/servers/domain/mcp_client.dart';
 import 'package:hubwren/features/servers/domain/mcp_server.dart';
+import 'package:hubwren/features/servers/domain/server_auth.dart';
+import 'package:hubwren/features/servers/domain/server_catalog.dart';
 import 'package:hubwren/features/servers/domain/server_repository.dart';
 import 'package:hubwren/features/settings/domain/settings_repository.dart';
 
-/// Tous les ports de stockage, en mémoire. Donner [failure] à l'un d'eux fait
+/// Tous les ports, en mémoire et sans réseau. Donner [failure] à l'un d'eux fait
 /// échouer ses opérations.
 class Fakes {
   final settings = FakeSettingsRepository();
@@ -24,6 +29,14 @@ class Fakes {
   final messages = FakeMessageRepository();
   final toolRules = FakeToolRuleRepository();
   final actionLog = FakeActionLogRepository();
+  final connectivity = FakeConnectivity();
+  final auth = FakeServerAuth();
+  final tester = FakeConnectionTester();
+
+  /// Connexion de chaque serveur, créée à la demande.
+  final Map<String, FakeMcpClient> clients = {};
+  FakeMcpClient client(String serverId) =>
+      clients.putIfAbsent(serverId, FakeMcpClient.new);
 
   late final overrides = [
     settingsRepositoryProvider.overrideWithValue(settings),
@@ -34,6 +47,10 @@ class Fakes {
     messageRepositoryProvider.overrideWithValue(messages),
     toolRuleRepositoryProvider.overrideWithValue(toolRules),
     actionLogRepositoryProvider.overrideWithValue(actionLog),
+    connectivityProvider.overrideWithValue(connectivity),
+    serverAuthProvider.overrideWithValue(auth),
+    connectionTesterProvider.overrideWithValue(tester),
+    mcpClientFactoryProvider.overrideWithValue((id) => client(id ?? '')),
   ];
 }
 
@@ -120,6 +137,37 @@ class FakeServerRepository extends FakeTable<String, McpServer>
 
   @override
   Future<Result<void>> save(McpServer server) => put(server.id, server);
+
+  final Map<String, ServerCatalog> catalogs = {};
+
+  @override
+  Future<Result<void>> setEnabled(String id, {required bool enabled}) =>
+      put(id, rows[id]!.copyWith(enabled: enabled));
+
+  @override
+  Future<Result<void>> saveConnection(
+    String id, {
+    required ServerStatus status,
+    required DateTime at,
+    McpTransport? detectedTransport,
+  }) => put(
+    id,
+    rows[id]!.copyWith(
+      status: status,
+      statusAt: at,
+      detectedTransport: detectedTransport == null
+          ? null
+          : () => detectedTransport,
+    ),
+  );
+
+  @override
+  Future<Result<ServerCatalog?>> readCatalog(String id) =>
+      attempt(() => catalogs[id]);
+
+  @override
+  Future<Result<void>> saveCatalog(String id, ServerCatalog catalog) =>
+      attempt(() => catalogs[id] = catalog);
 
   @override
   Future<Result<void>> delete(String id) => remove(id);
@@ -218,4 +266,200 @@ class FakeActionLogRepository extends FakeTable<String, ActionLogEntry>
 
   @override
   Future<Result<void>> clear() => attempt(rows.clear);
+}
+
+class FakeConnectivity implements Connectivity {
+  bool network = true;
+  final _changes = StreamController<bool>.broadcast();
+
+  @override
+  Future<bool> hasNetwork() async => network;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
+
+  void set({required bool network}) {
+    this.network = network;
+    _changes.add(network);
+  }
+}
+
+class FakeServerAuth implements ServerAuth {
+  final Set<String> signedIn = {};
+  final Map<String, String> clientIds = {};
+  final List<Set<String>> attempts = [];
+
+  /// Réponses successives de [signIn], puis des succès.
+  final List<Result<void>> answers = [];
+
+  /// Retient [signIn] jusqu'à l'annulation.
+  bool waits = false;
+
+  @override
+  Future<Result<void>> signIn(
+    String serverId,
+    Uri url, {
+    Set<String> trustedHosts = const {},
+    Future<void>? cancel,
+  }) async {
+    attempts.add({...trustedHosts});
+    if (waits) {
+      await cancel;
+      return const Err(Cancelled());
+    }
+    final answer = answers.isEmpty ? const Ok(null) : answers.removeAt(0);
+    if (answer is Ok) signedIn.add(serverId);
+    return answer;
+  }
+
+  @override
+  Future<Result<void>> signOut(String serverId) async {
+    signedIn.remove(serverId);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<bool>> isSignedIn(String serverId) async =>
+      Ok(signedIn.contains(serverId));
+
+  @override
+  Future<Result<String?>> readClientId(String serverId) async =>
+      Ok(clientIds[serverId]);
+
+  @override
+  Future<Result<void>> saveClientId(
+    String serverId,
+    String clientId, {
+    String? clientSecret,
+  }) async {
+    clientIds[serverId] = clientId;
+    return const Ok(null);
+  }
+
+  @override
+  Uri get redirectUri => Uri.parse('http://127.0.0.1:1/oauth/callback');
+}
+
+class FakeConnectionTester implements ConnectionTester {
+  List<TestEvent> events = const [];
+  final List<McpEndpoint> endpoints = [];
+
+  @override
+  Stream<TestEvent> run(McpEndpoint endpoint, {String? serverId}) {
+    endpoints.add(endpoint);
+    return Stream.fromIterable(events);
+  }
+}
+
+/// Serveur MCP simulé, réglable en cours de test.
+class FakeMcpClient implements McpClient {
+  final List<McpEndpoint> connections = [];
+  final _events = StreamController<McpEvent>.broadcast(sync: true);
+
+  /// Échec de la prochaine connexion et des suivantes.
+  AppFailure? connectFailure;
+
+  /// Échec de la lecture des outils.
+  AppFailure? listFailure;
+
+  /// Retient la connexion tant qu'il n'est pas terminé.
+  Completer<void>? gate;
+  int closed = 0;
+  int listed = 0;
+
+  List<McpTool> tools = const [
+    McpTool(
+      name: 'echo',
+      description: 'Renvoie le texte reçu.',
+      inputSchema: {
+        'type': 'object',
+        'properties': {
+          'text': {'type': 'string', 'description': 'Texte à renvoyer'},
+        },
+        'required': ['text'],
+      },
+      readOnlyHint: true,
+    ),
+    McpTool(
+      name: 'create_note',
+      title: 'Créer une note',
+      inputSchema: {'type': 'object'},
+    ),
+  ];
+  List<McpResource>? resources = const [
+    McpResource(uri: 'test://welcome', name: 'Bienvenue'),
+  ];
+  List<McpPrompt>? prompts = const [
+    McpPrompt(
+      name: 'summarize',
+      arguments: [McpPromptArgument(name: 'topic', isRequired: true)],
+    ),
+  ];
+  Result<List<McpResourceContent>> content = const Ok([
+    McpResourceContent(uri: 'test://welcome', text: 'Bonjour'),
+  ]);
+
+  void emit(McpEvent event) => _events.add(event);
+
+  @override
+  Stream<McpEvent> get events => _events.stream;
+
+  @override
+  Future<Result<McpServerInfo>> connect(McpEndpoint endpoint) async {
+    connections.add(endpoint);
+    await gate?.future;
+    if (connectFailure case final failure?) return Err(failure);
+    return Ok(
+      McpServerInfo(
+        name: 'faux',
+        version: '1',
+        protocolVersion: '2026-07-28',
+        transport: endpoint.transport ?? McpTransport.streamableHttp,
+        capabilities: {
+          'tools': const <String, Object?>{},
+          if (resources != null) 'resources': const <String, Object?>{},
+          if (prompts != null) 'prompts': const <String, Object?>{},
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<Result<List<McpTool>>> listTools() async {
+    listed++;
+    if (listFailure case final failure?) return Err(failure);
+    return Ok(tools);
+  }
+
+  @override
+  Future<Result<List<McpResource>>> listResources() async => Ok(resources!);
+
+  @override
+  Future<Result<List<McpResourceTemplate>>> listResourceTemplates() async =>
+      const Err(McpServerError(-32601));
+
+  @override
+  Future<Result<List<McpPrompt>>> listPrompts() async => Ok(prompts!);
+
+  @override
+  Future<Result<List<McpResourceContent>>> readResource(String uri) async =>
+      content;
+
+  @override
+  Future<Result<List<McpPromptMessage>>> getPrompt(
+    String name, {
+    Map<String, String> arguments = const {},
+  }) async =>
+      Ok([McpPromptMessage(fromUser: true, text: 'Résume : $arguments')]);
+
+  @override
+  Future<Result<McpToolResult>> callTool(
+    String name,
+    Map<String, Object?> arguments, {
+    Duration timeout = const Duration(seconds: 60),
+    Future<void>? cancel,
+  }) async => Ok(McpToolResult(text: '', isError: false, raw: const {}));
+
+  @override
+  Future<void> close() async => closed++;
 }

@@ -12,6 +12,7 @@ final class McpServer extends ValueObject {
     required this.name,
     required this.url,
     this.transport,
+    this.detectedTransport,
     this.isGateway = false,
     Map<String, String> headers = const {},
     Set<String> secretHeaders = const {},
@@ -34,8 +35,11 @@ final class McpServer extends ValueObject {
   final String name;
   final Uri url;
 
-  /// `null` : à détecter.
+  /// Choix de l'utilisateur, `null` pour la détection automatique.
   final McpTransport? transport;
+
+  /// Résultat de la dernière détection, pour ne pas la refaire chaque fois.
+  final McpTransport? detectedTransport;
 
   /// L'adresse est celle d'une passerelle vers un serveur stdio.
   final bool isGateway;
@@ -56,6 +60,7 @@ final class McpServer extends ValueObject {
     String? name,
     Uri? url,
     McpTransport? Function()? transport,
+    McpTransport? Function()? detectedTransport,
     bool? isGateway,
     Map<String, String>? headers,
     Set<String>? secretHeaders,
@@ -67,6 +72,9 @@ final class McpServer extends ValueObject {
     name: name ?? this.name,
     url: url ?? this.url,
     transport: transport == null ? this.transport : transport(),
+    detectedTransport: detectedTransport == null
+        ? this.detectedTransport
+        : detectedTransport(),
     isGateway: isGateway ?? this.isGateway,
     headers: headers ?? this.headers,
     secretHeaders: secretHeaders ?? this.secretHeaders,
@@ -81,6 +89,7 @@ final class McpServer extends ValueObject {
     name,
     url,
     transport,
+    detectedTransport,
     isGateway,
     headers,
     secretHeaders,

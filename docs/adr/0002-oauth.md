@@ -18,9 +18,11 @@ Il gère bien l'échange de code, mais pas ce qui est propre à MCP : découvert
 
 `mcp_dart` **refuse les schémas privés** comme `hubwren://`. Il n'accepte que HTTPS ou `http://127.0.0.1`.
 
-| | Prototype | MVP |
+**Provisoire, jusqu'au choix du domaine :** l'app utilise le retour `127.0.0.1` du prototype, sur le port fixe 47813 (un autre s'il est pris). Un port fixe permet de réutiliser l'enregistrement et de déclarer l'adresse à la main chez un service.
+
+| | Provisoire | Visé pour le MVP |
 |---|---|---|
-| Android et iOS | `http://127.0.0.1:<port libre>/oauth/callback`, écouté par l'app | `https://<domaine>/oauth/callback` |
+| Android et iOS | `http://127.0.0.1:47813/oauth/callback`, écouté par l'app | `https://<domaine>/oauth/callback` |
 | Limite | iOS peut suspendre l'app pendant que le navigateur est devant | Demande un domaine |
 
 Le domaine sert trois fichiers statiques : `assetlinks.json`, `apple-app-site-association` et le *Client ID Metadata Document*. Aucun serveur applicatif.
@@ -29,7 +31,7 @@ Le domaine sert trois fichiers statiques : `assetlinks.json`, `apple-app-site-as
 
 ## Vérifié
 
-Contre notre serveur de test, de bout en bout : découverte, enregistrement, autorisation, échange, appel d'outil, jeton expiré, `state` et émetteur falsifiés, hôte d'autorisation étranger. La réception du retour sur `127.0.0.1` est testée à part.
+Contre notre serveur de test, de bout en bout : découverte, enregistrement, autorisation, échange, appel d'outil, jeton expiré ou révoqué, renouvellements simultanés, déconnexion, identifiant saisi à la main, `state` et émetteur falsifiés, hôte d'autorisation étranger. La réception du retour sur `127.0.0.1` est testée à part.
 
 **Pas encore vérifié** : le parcours sur un vrai téléphone et avec un fournisseur OAuth réel (HUB-12).
 
@@ -40,7 +42,5 @@ Contre notre serveur de test, de bout en bout : découverte, enregistrement, aut
 
 ## Limites
 
-- **Secret client** : le SDK l'accepte, mais l'adaptateur ne le propose pas encore (HUB-31, option avancée).
-- **Serveur sans enregistrement dynamique** : il faut le *Client ID Metadata Document*, donc le domaine, ou un identifiant saisi à la main.
+- **Serveur sans enregistrement dynamique** : il faut un identifiant saisi à la main (fiche du serveur, « Connexion OAuth avancée »), ou plus tard le *Client ID Metadata Document*, donc le domaine.
 - **App tuée pendant la connexion** : le parcours est perdu et doit être recommencé.
-- **Renouvellement du jeton** : à la charge de l'app (HUB-32). Aujourd'hui, un jeton expiré relance la connexion.

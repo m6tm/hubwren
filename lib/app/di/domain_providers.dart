@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/domain/connectivity.dart';
 import '../../core/domain/secret.dart';
 import '../../core/domain/secret_store.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/network/device_connectivity.dart';
 import '../../core/storage/device_secret_store.dart';
 import '../../features/ai_providers/data/claude_provider.dart';
 import '../../features/ai_providers/data/drift_ai_provider_repository.dart';
@@ -16,11 +19,18 @@ import '../../features/permissions/data/drift_tool_rule_repository.dart';
 import '../../features/permissions/domain/action_log.dart';
 import '../../features/permissions/domain/tool_rule.dart';
 import '../../features/servers/data/drift_server_repository.dart';
+import '../../features/servers/data/io_connection_tester.dart';
 import '../../features/servers/data/mcp_dart_client.dart';
+import '../../features/servers/data/oauth/loopback_authorizer.dart';
+import '../../features/servers/data/oauth/mcp_oauth.dart';
+import '../../features/servers/domain/connection_tester.dart';
 import '../../features/servers/domain/mcp_client.dart';
+import '../../features/servers/domain/server_auth.dart';
+import '../../features/servers/domain/server_manager.dart';
 import '../../features/servers/domain/server_repository.dart';
 import '../../features/settings/data/drift_settings_repository.dart';
 import '../../features/settings/domain/settings_repository.dart';
+import '../../features/settings/presentation/locale_controller.dart';
 import 'data_providers.dart';
 
 // Les ports du domaine, reliés à leur implémentation. C'est ce que lisent les
@@ -64,16 +74,61 @@ final actionLogRepositoryProvider = Provider<ActionLogRepository>(
   (ref) => DriftActionLogRepository(ref.watch(databaseProvider)),
 );
 
-/// La connexion d'un serveur, fermée avec l'app. La connexion OAuth s'y
-/// ajoutera avec HUB-30 et 31.
-final mcpClientProvider = Provider.family<McpClient, String>((ref, serverId) {
-  final createHttpClient = ref.watch(httpClientFactoryProvider);
-  final client = McpDartClient(
-    // Un outil peut être lent : le SDK applique ses propres délais.
-    httpClient: () => createHttpClient(responseTimeout: null),
+final connectivityProvider = Provider<Connectivity>(
+  (ref) => DeviceConnectivity(),
+);
+
+final _oauthProvider = Provider<McpOAuth>(
+  (ref) => McpOAuth(
+    secrets: ref.watch(secretStoreProvider),
+    httpClient: ref.watch(httpClientFactoryProvider).call,
+    authorizer: LoopbackAuthorizer(
+      doneMessage: () => l10nFor(ref.read(localeProvider)).signInReturnMessage,
+    ),
+  ),
+);
+
+final serverAuthProvider = Provider<ServerAuth>(
+  (ref) => ref.watch(_oauthProvider),
+);
+
+/// Crée la connexion d'un serveur, `null` s'il n'est pas encore enregistré.
+/// Qui la demande la ferme.
+final mcpClientFactoryProvider = Provider<McpClient Function(String? serverId)>(
+  (ref) {
+    final createHttpClient = ref.watch(httpClientFactoryProvider);
+    final oauth = ref.watch(_oauthProvider);
+    return (serverId) => McpDartClient(
+      httpClient: (url) {
+        // Un outil peut être lent : le SDK applique ses propres délais.
+        final client = createHttpClient(responseTimeout: null);
+        return serverId == null
+            ? client
+            : OAuthHttpClient(
+                inner: client,
+                auth: oauth,
+                serverId: serverId,
+                serverUrl: url,
+              );
+      },
+    );
+  },
+);
+
+final connectionTesterProvider = Provider<ConnectionTester>(
+  (ref) => IoConnectionTester(ref.watch(mcpClientFactoryProvider)),
+);
+
+/// Connexions de tous les serveurs activés, ouvertes au démarrage de l'app.
+final serverManagerProvider = Provider<ServerManager>((ref) {
+  final manager = ServerManager(
+    servers: ref.watch(serverRepositoryProvider),
+    secrets: ref.watch(secretStoreProvider),
+    connectivity: ref.watch(connectivityProvider),
+    createClient: ref.watch(mcpClientFactoryProvider),
   );
-  ref.onDispose(client.close);
-  return client;
+  ref.onDispose(manager.close);
+  return manager..start();
 });
 
 /// Rend `null` pour un fournisseur dont l'adaptateur n'existe pas encore.

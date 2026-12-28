@@ -10,10 +10,18 @@ export 'tools.dart' show NoteStore, trappedText;
 /// Le serveur MCP de test : Streamable HTTP sur [httpUrl] et, si demandé,
 /// l'ancien HTTP+SSE sur [sseUrl].
 class TestMcpServer {
-  TestMcpServer._(this._http, this._sse, this.notes, this.oauth, this._host);
+  TestMcpServer._(
+    this._http,
+    this._sse,
+    this._sseSessions,
+    this.notes,
+    this.oauth,
+    this._host,
+  );
 
   final StreamableMcpServer _http;
   final HttpServer? _sse;
+  final List<SseServerManager> _sseSessions;
   final Object _host;
   final NoteStore notes;
   final TestOAuthServer? oauth;
@@ -97,13 +105,15 @@ class TestMcpServer {
     await http.start();
 
     HttpServer? sse;
+    final sessions = <SseServerManager>[];
     if (withSse) {
       sse = await HttpServer.bind(host, ssePort);
-      _serveSse(sse, () => build(McpProtocol.legacy), allowed, hosts);
+      _serveSse(sse, sessions, () => build(McpProtocol.legacy), allowed, hosts);
     }
     return TestMcpServer._(
       http,
       sse,
+      sessions,
       notes,
       oauth,
       host == '0.0.0.0' ? '127.0.0.1' : host,
@@ -114,11 +124,11 @@ class TestMcpServer {
   /// seul client à la fois.
   static void _serveSse(
     HttpServer server,
+    List<SseServerManager> managers,
     McpServer Function() build,
     bool Function(HttpRequest) allowed,
     Set<String> hosts,
   ) {
-    final managers = <SseServerManager>[];
     server.listen((request) async {
       if (!allowed(request)) {
         request.response
@@ -161,6 +171,12 @@ class TestMcpServer {
 
   Future<void> close() async {
     await _http.stop();
+    // Ces flux sont détachés du serveur HTTP : les fermer un par un.
+    for (final manager in _sseSessions) {
+      for (final transport in [...manager.activeSseTransports.values]) {
+        await transport.close();
+      }
+    }
     await _sse?.close(force: true);
     await oauth?.close();
   }

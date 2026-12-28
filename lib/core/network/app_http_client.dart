@@ -7,7 +7,7 @@ import 'package:http/io_client.dart';
 import '../app_info.dart';
 import '../errors/result.dart';
 import 'network_exception.dart';
-import 'url_policy.dart';
+import '../domain/url_policy.dart';
 
 /// Client HTTP commun à toute l'app : politique d'URL, délais, identité et
 /// redirections sûres. Ses échecs sont des [NetworkException].

@@ -1,8 +1,13 @@
+import '../../../core/domain/value_object.dart';
 import '../../../core/errors/result.dart';
 
 /// Connexion à un serveur MCP. Aucun type du SDK ne traverse cette interface.
 abstract interface class McpClient {
+  /// Remplace la connexion en cours. Une nouvelle demande ou [close] fait
+  /// échouer la précédente avec [Cancelled].
   Future<Result<McpServerInfo>> connect(McpEndpoint endpoint);
+
+  Stream<McpEvent> get events;
 
   Future<Result<List<McpTool>>> listTools();
 
@@ -10,11 +15,11 @@ abstract interface class McpClient {
 
   Future<Result<List<McpPrompt>>> listPrompts();
 
-  /// Contenu brut de la ressource, au format JSON du protocole.
-  Future<Result<Map<String, Object?>>> readResource(String uri);
+  Future<Result<List<McpResourceTemplate>>> listResourceTemplates();
 
-  /// Prompt rempli, au format JSON du protocole.
-  Future<Result<Map<String, Object?>>> getPrompt(
+  Future<Result<List<McpResourceContent>>> readResource(String uri);
+
+  Future<Result<List<McpPromptMessage>>> getPrompt(
     String name, {
     Map<String, String> arguments,
   });
@@ -33,23 +38,29 @@ abstract interface class McpClient {
 
 enum McpTransport { streamableHttp, sse }
 
+enum McpEvent {
+  toolsChanged,
+  resourcesChanged,
+  promptsChanged,
+
+  /// Coupée par le serveur ou le réseau, pas par l'app.
+  closed,
+}
+
 class McpEndpoint {
   const McpEndpoint({
     required this.url,
-    this.transport = McpTransport.streamableHttp,
+    this.transport,
     this.headers = const {},
-    this.trustedOAuthHosts = const {},
   });
 
   final Uri url;
-  final McpTransport transport;
+
+  /// `null` : essayer Streamable HTTP, puis HTTP+SSE.
+  final McpTransport? transport;
 
   /// Peut contenir des secrets : ne jamais journaliser les valeurs.
   final Map<String, String> headers;
-
-  /// Hôtes d'autorisation, différents de celui du serveur, que l'utilisateur a
-  /// acceptés.
-  final Set<String> trustedOAuthHosts;
 }
 
 class McpServerInfo {
@@ -58,6 +69,7 @@ class McpServerInfo {
     required this.version,
     required this.protocolVersion,
     required this.capabilities,
+    required this.transport,
     this.instructions,
   });
 
@@ -66,9 +78,14 @@ class McpServerInfo {
   final String protocolVersion;
   final Map<String, Object?> capabilities;
   final String? instructions;
+
+  /// Celui qui a fonctionné.
+  final McpTransport transport;
+
+  bool offers(String capability) => capabilities.containsKey(capability);
 }
 
-class McpTool {
+final class McpTool extends ValueObject {
   const McpTool({
     required this.name,
     required this.inputSchema,
@@ -87,21 +104,115 @@ class McpTool {
   /// elles ne dispensent jamais de la confirmation.
   final bool? readOnlyHint;
   final bool? destructiveHint;
+
+  /// Dans le doute, un outil est supposé modifier des données.
+  bool get mayModify => readOnlyHint != true;
+
+  @override
+  List<Object?> get props => [
+    name,
+    title,
+    description,
+    inputSchema,
+    readOnlyHint,
+    destructiveHint,
+  ];
 }
 
-class McpResource {
-  const McpResource({required this.uri, required this.name, this.description});
+final class McpResource extends ValueObject {
+  const McpResource({
+    required this.uri,
+    required this.name,
+    this.description,
+    this.mimeType,
+    this.size,
+  });
 
   final String uri;
   final String name;
   final String? description;
+  final String? mimeType;
+
+  /// En octets, si le serveur l'annonce.
+  final int? size;
+
+  @override
+  List<Object?> get props => [uri, name, description, mimeType, size];
 }
 
-class McpPrompt {
-  const McpPrompt({required this.name, this.description});
+/// Famille de ressources, dont l'adresse contient des parties à remplir.
+final class McpResourceTemplate extends ValueObject {
+  const McpResourceTemplate({
+    required this.uriTemplate,
+    required this.name,
+    this.description,
+    this.mimeType,
+  });
+
+  final String uriTemplate;
+  final String name;
+  final String? description;
+  final String? mimeType;
+
+  @override
+  List<Object?> get props => [uriTemplate, name, description, mimeType];
+}
+
+/// Contenu lu : [text], ou des données binaires dont seule la taille est
+/// gardée.
+class McpResourceContent {
+  const McpResourceContent({
+    required this.uri,
+    this.mimeType,
+    this.text,
+    this.binarySize = 0,
+  });
+
+  final String uri;
+  final String? mimeType;
+  final String? text;
+  final int binarySize;
+}
+
+final class McpPrompt extends ValueObject {
+  const McpPrompt({
+    required this.name,
+    this.title,
+    this.description,
+    this.arguments = const [],
+  });
+
+  final String name;
+  final String? title;
+  final String? description;
+  final List<McpPromptArgument> arguments;
+
+  @override
+  List<Object?> get props => [name, title, description, arguments];
+}
+
+final class McpPromptArgument extends ValueObject {
+  const McpPromptArgument({
+    required this.name,
+    this.description,
+    this.isRequired = false,
+  });
 
   final String name;
   final String? description;
+  final bool isRequired;
+
+  @override
+  List<Object?> get props => [name, description, isRequired];
+}
+
+class McpPromptMessage {
+  const McpPromptMessage({required this.fromUser, required this.text});
+
+  final bool fromUser;
+
+  /// `null` pour un contenu qui n'est pas du texte.
+  final String? text;
 }
 
 class McpToolResult {
@@ -117,12 +228,4 @@ class McpToolResult {
 
   /// Réponse complète, au format JSON du protocole.
   final Map<String, Object?> raw;
-}
-
-/// Ouvre la page d'autorisation et rend l'adresse de retour complète.
-abstract interface class McpAuthorizer {
-  /// Adresse de retour à déclarer pour la prochaine autorisation.
-  Future<Uri> prepareRedirect();
-
-  Future<Uri> authorize(Uri authorizationUrl);
 }

@@ -5,14 +5,16 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain/secret.dart';
+import '../core/domain/secret_store.dart';
 import '../core/errors/result.dart';
 import '../core/l10n/l10n.dart';
 import '../core/network/app_http_client.dart';
 import '../core/network/logging_http_client.dart';
 import '../features/ai_providers/data/claude_provider.dart';
 import '../features/servers/data/mcp_dart_client.dart';
+import '../features/servers/data/oauth/loopback_authorizer.dart';
+import '../features/servers/data/oauth/mcp_oauth.dart';
 import '../features/servers/domain/mcp_client.dart';
-import 'loopback_authorizer.dart';
 import 'prototype_loop.dart';
 
 const _pretty = JsonEncoder.withIndent('  ');
@@ -35,10 +37,20 @@ class _PrototypeScreenState extends State<PrototypeScreen> {
   late final _authorizer = LoopbackAuthorizer(
     doneMessage: () => context.l10n.protoAuthDone,
   );
-  late final McpClient _mcp = McpDartClient(
-    httpClient: () => _httpClient(responseTimeout: null),
+  late final _oauth = McpOAuth(
+    secrets: _MemorySecretStore(),
     authorizer: _authorizer,
+    httpClient: _httpClient,
   );
+  late final McpClient _mcp = McpDartClient(
+    httpClient: (url) => OAuthHttpClient(
+      inner: _httpClient(responseTimeout: null),
+      auth: _oauth,
+      serverId: _serverId,
+      serverUrl: url,
+    ),
+  );
+  static const _serverId = 'prototype';
 
   bool _legacySse = false;
   bool _busy = false;
@@ -91,19 +103,25 @@ class _PrototypeScreenState extends State<PrototypeScreen> {
     final trusted = <String>{};
     while (true) {
       final watch = Stopwatch()..start();
-      final result = await _mcp.connect(
-        McpEndpoint(
-          url: url,
-          transport: _legacySse
-              ? McpTransport.sse
-              : McpTransport.streamableHttp,
-          headers: {
-            if (_headerName.text.trim() case final name when name.isNotEmpty)
-              name: _headerValue.text.trim(),
-          },
-          trustedOAuthHosts: trusted,
-        ),
+      final endpoint = McpEndpoint(
+        url: url,
+        transport: _legacySse ? McpTransport.sse : McpTransport.streamableHttp,
+        headers: {
+          if (_headerName.text.trim() case final name when name.isNotEmpty)
+            name: _headerValue.text.trim(),
+        },
       );
+      var result = await _mcp.connect(endpoint);
+      if (result case Err(failure: AuthRequired())) {
+        result = switch (await _oauth.signIn(
+          _serverId,
+          url,
+          trustedHosts: trusted,
+        )) {
+          Ok() => await _mcp.connect(endpoint),
+          Err(:final failure) => Err(failure),
+        };
+      }
       final elapsed = watch.elapsedMilliseconds;
       if (!mounted) return;
       final l10n = context.l10n;
@@ -332,6 +350,39 @@ class _PrototypeScreenState extends State<PrototypeScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Les jetons du prototype disparaissent avec lui.
+class _MemorySecretStore implements SecretStore {
+  final Map<SecretKey, Secret> _values = {};
+
+  @override
+  Future<Result<Secret?>> read(SecretKey key) async => Ok(_values[key]);
+
+  @override
+  Future<Result<void>> write(SecretKey key, Secret value) async {
+    _values[key] = value;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> delete(SecretKey key) async {
+    _values.remove(key);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> deleteServer(String serverId) => clear();
+
+  @override
+  Future<Result<bool>> contains(SecretKey key) async =>
+      Ok(_values.containsKey(key));
+
+  @override
+  Future<Result<void>> clear() async {
+    _values.clear();
+    return const Ok(null);
   }
 }
 

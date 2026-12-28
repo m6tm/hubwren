@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hubwren/core/l10n/l10n.dart';
-import 'package:hubwren/prototype/loopback_authorizer.dart';
+import 'package:hubwren/features/servers/data/oauth/loopback_authorizer.dart';
 import 'package:hubwren/prototype/prototype_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mcp_test_server/mcp_test_server.dart';

@@ -40,7 +40,7 @@ void main() {
 
   setUp(() async {
     server = await TestMcpServer.start();
-    mcp = McpDartClient(httpClient: http.Client.new);
+    mcp = McpDartClient(httpClient: (_) => http.Client());
     await mcp.connect(McpEndpoint(url: server.httpUrl));
     tools = (await mcp.listTools() as Ok<List<McpTool>>).value;
     trace = [];

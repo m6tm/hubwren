@@ -7,6 +7,7 @@ import '../core/l10n/l10n.dart';
 import '../features/settings/presentation/locale_controller.dart';
 import 'di/data_providers.dart';
 import 'router.dart';
+import 'server_lifecycle.dart';
 import 'startup.dart';
 import 'theme.dart';
 
@@ -33,14 +34,16 @@ class HubwrenApp extends ConsumerWidget {
           },
         ),
       ),
-      _ => MaterialApp.router(
-        onGenerateTitle: (context) => context.l10n.appTitle,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        locale: ref.watch(localeProvider),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        routerConfig: ref.watch(routerProvider),
+      _ => ServerLifecycle(
+        child: MaterialApp.router(
+          onGenerateTitle: (context) => context.l10n.appTitle,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          locale: ref.watch(localeProvider),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: ref.watch(routerProvider),
+        ),
       ),
     };
   }

@@ -90,6 +90,21 @@ final class OAuthHostUntrusted extends AppFailure {
   final String host;
 }
 
+/// Le serveur demande une connexion, mais ne dit pas où se connecter.
+final class OAuthNotOffered extends AppFailure {
+  const OAuthNotOffered([super.detail]);
+}
+
+/// Le service de connexion ne prend pas en charge PKCE, indispensable.
+final class OAuthUnsafe extends AppFailure {
+  const OAuthUnsafe([super.detail]);
+}
+
+/// L'app n'a pas pu s'enregistrer seule : il faut un identifiant client.
+final class OAuthClientNeeded extends AppFailure {
+  const OAuthClientNeeded([super.detail]);
+}
+
 // MCP
 
 final class McpNotConnected extends AppFailure {

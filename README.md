@@ -2,7 +2,7 @@
 
 Application mobile qui relie une IA (Claude, OpenAI ou Gemini) à vos serveurs MCP. Vous apportez votre clé d'IA et vos serveurs ; tout reste sur le téléphone, et chaque outil demande votre accord par défaut.
 
-**État : fondations du MVP.** Le stockage, le coffre, le réseau et les erreurs sont en place. Les trois onglets sont encore vides, sauf le choix de la langue. Un écran de prototype, à part, se connecte à un serveur MCP et fait dialoguer Claude avec ses outils.
+**État : serveurs MCP du MVP.** L'onglet Serveurs permet d'ajouter, tester et parcourir des serveurs, avec connexion à un compte (OAuth) et reconnexion automatique. Le chat n'est pas encore écrit. Un écran de prototype, à part, fait dialoguer Claude avec les outils d'un serveur.
 
 ## Prérequis
 
@@ -28,6 +28,8 @@ flutter test --dart-define=LIVE=true test/servers/public_server_test.dart
 
 Pour essayer l'app sans serveur à soi : [serveur MCP de test](tools/mcp-test-server/README.md).
 
+Pour un serveur MCP qui tourne sur un ordinateur : [guide de la passerelle](docs/passerelle.md).
+
 Après un changement de la base : voir « Changer la base » dans [l'architecture](docs/ARCHITECTURE.md).
 
 ## Textes affichés
@@ -41,6 +43,7 @@ Aucun texte visible n'est écrit dans le code. Ils sont dans `lib/core/l10n/app_
 - [ADR 0001 : client MCP](docs/adr/0001-client-mcp.md)
 - [ADR 0002 : OAuth](docs/adr/0002-oauth.md)
 - [ADR 0003 : fournisseurs d'IA](docs/adr/0003-fournisseurs-ia.md)
+- [Guide de la passerelle](docs/passerelle.md)
 - [Rapport de Phase 0](docs/phase-0-report.md)
 
 Le suivi se fait dans Jira, projet HUB.

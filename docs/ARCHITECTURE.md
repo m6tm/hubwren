@@ -1,6 +1,6 @@
 # Hubwren : architecture
 
-**Statut : brouillon, aligné sur les décisions du PRD validées le 28 décembre 2026.** Les fondations (sections 2 à 6 et 13) sont écrites ; le reste décrit une cible. Mêmes conventions que le PRD : sans mention, le contenu vient des tickets ; **[Proposition]** signale un complément à valider.
+**Statut : brouillon, aligné sur les décisions du PRD validées le 28 décembre 2026.** Les fondations (sections 2 à 6 et 13) et les serveurs MCP (sections 7 et 8) sont écrits ; le reste décrit une cible. Mêmes conventions que le PRD : sans mention, le contenu vient des tickets ; **[Proposition]** signale un complément à valider.
 
 ---
 
@@ -36,7 +36,8 @@ lib/
   app/                 démarrage, routes, thème
   core/
     errors/            AppFailure, Result
-    network/           client HTTP, UrlPolicy
+    domain/            Secret, SecretStore, UrlPolicy, Connectivity
+    network/           client HTTP
     storage/           AppDatabase, coffre
     logging/           logger et masquage
     l10n/              app_fr.arb, app_en.arb
@@ -75,11 +76,11 @@ Tables du MVP : `servers`, `ai_providers`, `conversations`, `messages`, `tool_ru
 - `Conversation` : épinglée (HUB-49), brouillon (HUB-50).
 - `ToolRule` : date de création (HUB-59), empreinte du schéma approuvé et état invalidé (HUB-54).
 - `AiProviderConfig` : date du dernier test réussi (HUB-43).
-- Une table des derniers outils connus, pour l'affichage hors ligne (HUB-34).
+- `server_catalogs` : derniers outils, ressources et prompts connus, pour l'affichage hors ligne (HUB-34). Fait, base en version 2.
 
 ### Ports
 
-`ServerRepository`, `ConversationRepository`, `MessageRepository`, `ToolRuleRepository`, `ActionLogRepository`, `SettingsRepository`, `SecretStore`, `McpClient`, `LlmProvider`.
+`ServerRepository`, `ConversationRepository`, `MessageRepository`, `ToolRuleRepository`, `ActionLogRepository`, `SettingsRepository`, `SecretStore`, `McpClient`, `ServerAuth`, `ConnectionTester`, `Connectivity`, `LlmProvider`.
 
 Ils renvoient un `Result<T>` : succès, ou `AppFailure`.
 
@@ -88,7 +89,7 @@ Ils renvoient un `Result<T>` : succès, ou `AppFailure`.
 - Le journal reste lisible après la suppression d'un serveur **[Proposition]**.
 - Migrations versionnées et testées dès la première version.
 - La base s'ouvre hors du thread d'interface.
-- Une adresse de serveur ne contient jamais de secret. `McpServer` refuse par exemple `?api_key=…`. **À décider avec HUB-27 :** comment accepter les services qui ne proposent que cela.
+- Une adresse de serveur ne contient jamais de secret. `McpServer` refuse par exemple `?api_key=…` ; l'écran d'ajout demande alors de placer la clé dans un en-tête. Un service qui n'accepte sa clé que dans l'adresse n'est donc pas utilisable.
 
 ### Changer la base
 
@@ -138,30 +139,43 @@ Le port `McpClient` permet d'ouvrir et fermer une connexion, de lister outils, r
 **Deux générations de protocole.** La version `2026-07-28` n'a plus de session ; les précédentes ouvrent une session avec `initialize`. L'adaptateur masque cette différence. Le domaine parle de **connexion** et non de session **[Proposition]**.
 
 **Choix du transport**
-1. Streamable HTTP, avec le profil par défaut du SDK, qui essaie la nouvelle version puis l'ancienne.
-2. En cas d'échec typique d'un ancien serveur (400, 404 ou 405), essai en HTTP+SSE.
-3. Si tout échoue, une seule erreur explique les deux tentatives.
+1. Streamable HTTP, nouvelle version puis ancienne. Le SDK se replie seul sur une erreur 400 ; l'adaptateur ajoute 404, 405, 406, 415, 422 et le code `-32022`.
+2. Sur une erreur 4xx ou une réponse qui n'est pas du MCP, essai en HTTP+SSE.
+3. Si tout échoue, une seule erreur (`McpTransportUnknown`) explique les deux tentatives.
 
-Le transport trouvé est mémorisé. Une erreur 401 ne déclenche pas le repli : elle mène à l'authentification **[Proposition]**.
+Le transport trouvé est mémorisé, et cherché à nouveau s'il ne répond plus. Un serveur injoignable ou une erreur 401 ne déclenche pas le repli.
 
-**Reconnexion.** Délai croissant, plafonné, avec une part d'aléatoire. Aucune tentative sans réseau, ni pour un serveur désactivé.
+**`ServerManager`** (`servers/domain/`) tient une connexion par serveur activé. Les écrans lisent son flux de `ServerSession` : état, contenu, dernière erreur.
+
+| Situation | Comportement |
+|---|---|
+| Serveur injoignable | 1 s, puis délai doublé jusqu'à 1 min, avec une part de hasard ; 8 essais |
+| Connexion perdue | Un essai immédiat, puis comme ci-dessus |
+| Pas de réseau | Aucun essai ; son retour relance |
+| Authentification ou protocole refusé | Aucun essai automatique |
+| App en arrière-plan | Ni essai ni contrôle ; au retour, contenu rechargé s'il a plus de 30 s |
+| App à l'écran | Contrôle toutes les 2 min |
+
+Un appel d'outil interrompu n'est jamais rejoué. Seule exception, sans risque : une requête refusée par une erreur 401, donc non traitée, repart avec un jeton renouvelé.
 
 ## 8. OAuth
 
 Parcours : erreur 401 → découverte des métadonnées → identification du client → navigateur système avec PKCE → retour par lien profond → vérification de `state` → échange du code → jetons dans le coffre.
 
+`OAuthFlow` mène le parcours, `McpOAuth` garde et renouvelle les jetons, `OAuthHttpClient` les joint aux requêtes. Un jeton ne part que vers l'adresse exacte pour laquelle il a été donné.
+
 Identification du client, par ordre de préférence (décisions dans l'[ADR 0002](adr/0002-oauth.md)) :
 1. identifiant saisi par l'utilisateur ;
-2. *Client ID Metadata Document* : fichier JSON public servi en HTTPS, à héberger ;
+2. *Client ID Metadata Document* : fichier JSON public servi en HTTPS, à héberger. **Pas encore fait : il faut un domaine** ;
 3. enregistrement dynamique, déprécié mais utile pour les serveurs existants.
 
 Points observés dans `mcp_dart` 2.4.5 :
 - Le rafraîchissement des jetons est à la charge de l'app.
-- Les enregistrements dynamiques sont gardés en mémoire seulement ; HUB-30 demande de les conserver dans le coffre.
+- Les enregistrements dynamiques y sont gardés en mémoire seulement ; l'app les conserve dans le coffre.
 - Un serveur d'autorisation situé sur un autre domaine est refusé, sauf accord explicite de l'app. L'app nomme cet hôte et demande l'accord.
-- Les schémas privés comme `hubwren://` sont refusés : le retour passe par un lien HTTPS, donc par un domaine à choisir.
+- Les schémas privés comme `hubwren://` sont refusés : le retour passera par un lien HTTPS, donc par un domaine à choisir. En attendant, il passe par `http://127.0.0.1:47813`.
 
-Un seul rafraîchissement à la fois par serveur. S'il échoue, le serveur passe en « reconnexion requise ».
+Un seul rafraîchissement à la fois par serveur, une minute avant l'expiration ou sur une erreur 401. S'il est refusé, les jetons sont effacés et le serveur passe en « connexion requise ». S'il échoue à cause du réseau, ils sont gardés. La déconnexion révoque le jeton chez le service quand il le permet.
 
 ## 9. Fournisseurs d'IA
 

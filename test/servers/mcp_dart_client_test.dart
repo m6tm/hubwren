@@ -10,34 +10,9 @@ import 'package:hubwren/features/servers/domain/mcp_client.dart';
 import 'package:mcp_dart/mcp_dart.dart' show McpProtocol;
 import 'package:mcp_test_server/mcp_test_server.dart';
 
-/// Joue le navigateur : suit la page d'autorisation jusqu'à son retour.
-class FakeBrowser implements McpAuthorizer {
-  int opened = 0;
-  Map<String, String> tamper = const {};
-
-  @override
-  Future<Uri> prepareRedirect() async =>
-      Uri.parse('http://127.0.0.1:9/oauth/callback');
-
-  @override
-  Future<Uri> authorize(Uri authorizationUrl) async {
-    opened++;
-    final client = HttpClient();
-    final request = await client.getUrl(authorizationUrl)
-      ..followRedirects = false;
-    final response = await request.close();
-    client.close();
-    final target = Uri.parse(response.headers.value('location')!);
-    return target.replace(
-      queryParameters: {...target.queryParameters, ...tamper},
-    );
-  }
-}
-
 void main() {
   late TestMcpServer server;
   late McpDartClient client;
-  late FakeBrowser browser;
   final log = <String>[];
 
   T ok<T>(Result<T> result) => switch (result) {
@@ -46,16 +21,14 @@ void main() {
   };
   AppFailure failure<T>(Result<T> result) => (result as Err<T>).failure;
 
-  void create({bool withBrowser = false}) {
+  void create() {
     log.clear();
-    browser = FakeBrowser();
     client = McpDartClient(
-      httpClient: () => LoggingHttpClient(
+      httpClient: (_) => LoggingHttpClient(
         log.add,
         inner: http.Client(),
         withHeaderNames: true,
       ),
-      authorizer: withBrowser ? browser : null,
       connectTimeout: const Duration(seconds: 10),
     );
     addTearDown(client.close);
@@ -131,15 +104,19 @@ void main() {
         ok(await client.listResources()).map((r) => r.uri),
         containsAll(['test://welcome', 'test://notes']),
       );
-      expect(ok(await client.listPrompts()).single.name, 'summarize');
+      final listed = ok(await client.listPrompts()).single;
+      expect(listed.name, 'summarize');
+      expect(listed.arguments.single.name, 'topic');
+      expect(listed.arguments.single.isRequired, true);
       expect(
-        '${ok(await client.readResource('test://welcome'))}',
+        ok(await client.readResource('test://welcome')).single.text,
         contains('Bienvenue'),
       );
-      expect(
-        '${ok(await client.getPrompt('summarize', arguments: {'topic': 'MCP'}))}',
-        contains('Résume ce sujet : MCP'),
-      );
+      final prompt = ok(
+        await client.getPrompt('summarize', arguments: {'topic': 'MCP'}),
+      ).single;
+      expect(prompt.text, 'Résume ce sujet : MCP');
+      expect(prompt.fromUser, true);
 
       final echo = ok(await client.callTool('echo', {'text': 'bonjour'}));
       expect((echo.text, echo.isError), ('bonjour', false));
@@ -252,7 +229,14 @@ void main() {
     );
     await start();
     expect(
-      failure(await client.connect(McpEndpoint(url: server.sseUrl!))),
+      failure(
+        await client.connect(
+          McpEndpoint(
+            url: server.httpUrl.resolve('/absent'),
+            transport: McpTransport.streamableHttp,
+          ),
+        ),
+      ),
       isA<HttpFailure>(),
     );
     expect(failure(await client.listTools()), isA<McpNotConnected>());
@@ -262,9 +246,9 @@ void main() {
     'un schéma illisible pour le SDK ne masque pas les autres outils',
     () async {
       // Réponse calquée sur celle d'un serveur public réel.
-      final http = await HttpServer.bind('127.0.0.1', 0);
-      addTearDown(() => http.close(force: true));
-      http.listen((request) async {
+      final page = await HttpServer.bind('127.0.0.1', 0);
+      addTearDown(() => page.close(force: true));
+      page.listen((request) async {
         final body = await utf8.decodeStream(request);
         final message = body.isEmpty
             ? const <String, Object?>{}
@@ -319,7 +303,7 @@ void main() {
       create();
       ok(
         await client.connect(
-          McpEndpoint(url: Uri.parse('http://127.0.0.1:${http.port}/mcp')),
+          McpEndpoint(url: Uri.parse('http://127.0.0.1:${page.port}/mcp')),
         ),
       );
       final tools = ok(await client.listTools());
@@ -329,70 +313,151 @@ void main() {
     },
   );
 
-  group('OAuth', () {
-    test('serveur ouvert : aucune connexion demandée', () async {
+  group('détection du transport', () {
+    test('Streamable HTTP : trouvé sans toucher au repli', () async {
       await start();
-      create(withBrowser: true);
-      ok(await client.connect(McpEndpoint(url: server.httpUrl)));
-      expect(browser.opened, 0);
+      create();
+      final info = ok(await client.connect(McpEndpoint(url: server.httpUrl)));
+      expect(info.transport, McpTransport.streamableHttp);
+      expect(log.where((line) => line.startsWith('GET')), isEmpty);
     });
 
-    test('découverte, enregistrement, autorisation, jeton, appel', () async {
-      await start(withOAuth: true);
-      create(withBrowser: true);
-      ok(await client.connect(McpEndpoint(url: server.httpUrl)));
-      expect(server.oauth!.steps, [
-        'metadata',
-        'register',
-        'authorize',
-        'token',
-      ]);
-      expect(browser.opened, 1);
-      expect(ok(await client.callTool('echo', {'text': 'ok'})).text, 'ok');
-      // Une reconnexion réutilise le jeton.
-      ok(await client.connect(McpEndpoint(url: server.httpUrl)));
-      expect(browser.opened, 1);
+    test('HTTP+SSE seul : trouvé sans aide', () async {
+      await start();
+      create();
+      final info = ok(await client.connect(McpEndpoint(url: server.sseUrl!)));
+      expect(info.transport, McpTransport.sse);
+      expect(ok(await client.callTool('echo', {'text': 'a'})).text, 'a');
     });
 
-    test('jeton expiré : une reconnexion redemande l’accord', () async {
-      await start(withOAuth: true);
-      create(withBrowser: true);
-      ok(await client.connect(McpEndpoint(url: server.httpUrl)));
-      server.oauth!.expireAccessTokens();
+    test('choix manuel : un seul transport essayé', () async {
+      await start();
+      create();
+      final result = await client.connect(
+        McpEndpoint(
+          url: server.sseUrl!,
+          transport: McpTransport.streamableHttp,
+        ),
+      );
+      expect(failure(result), isA<HttpFailure>());
+      expect(log.where((line) => line.startsWith('GET')), isEmpty);
+    });
+
+    test('ancien serveur protégé : mène à l’authentification', () async {
+      await start(token: 'x');
+      create();
       expect(
-        failure(await client.callTool('echo', {'text': 'x'})),
+        failure(await client.connect(McpEndpoint(url: server.sseUrl!))),
         isA<AuthRequired>(),
       );
-      ok(await client.connect(McpEndpoint(url: server.httpUrl)));
-      expect(browser.opened, 2);
     });
 
-    test('hôte d’autorisation étranger : nommé à l’utilisateur', () async {
-      // Vu depuis une adresse publique, l'émetteur local est un autre hôte.
-      await start(withOAuth: true, issuer: Uri.parse('https://auth.example'));
-      create(withBrowser: true);
-      final result = await client.connect(McpEndpoint(url: server.httpUrl));
-      expect(
-        failure(result),
-        isA<OAuthHostUntrusted>().having((f) => f.host, 'hôte', 'auth.example'),
+    test('404 au nouveau protocole : l’ancien est essayé', () async {
+      server = await TestMcpServer.start(protocol: McpProtocol.legacy);
+      addTearDown(server.close);
+      final forward = http.Client();
+      addTearDown(forward.close);
+      final gateway = await HttpServer.bind('127.0.0.1', 0);
+      addTearDown(() => gateway.close(force: true));
+      gateway.listen((request) async {
+        final body = await utf8.decodeStream(request);
+        if (body.contains('server/discover')) {
+          request.response
+            ..statusCode = 404
+            ..headers.contentType = ContentType.json
+            ..write(
+              '{"jsonrpc":"2.0","id":0,'
+              '"error":{"code":-32601,"message":"Method not found"}}',
+            );
+          return request.response.close();
+        }
+        final sent = http.Request(request.method, server.httpUrl)..body = body;
+        request.headers.forEach((name, values) {
+          if (!const {'host', 'content-length'}.contains(name)) {
+            sent.headers[name] = values.join(', ');
+          }
+        });
+        final http.StreamedResponse reply;
+        try {
+          reply = await forward.send(sent);
+        } on http.ClientException {
+          return; // Le flux ouvert tombe avec le serveur, à la fin du test.
+        }
+        request.response.statusCode = reply.statusCode;
+        reply.headers.forEach((name, value) {
+          if (name == 'content-type' || name.startsWith('mcp-')) {
+            request.response.headers.set(name, value);
+          }
+        });
+        await request.response.addStream(reply.stream);
+        await request.response.close();
+      });
+      create();
+      final info = ok(
+        await client.connect(
+          McpEndpoint(url: Uri.parse('http://127.0.0.1:${gateway.port}/mcp')),
+        ),
       );
-      expect(browser.opened, 0);
+      expect(info.transport, McpTransport.streamableHttp);
+      expect(ok(await client.callTool('echo', {'text': 'a'})).text, 'a');
     });
 
-    test('state ou émetteur falsifié : refusé sans échange du code', () async {
-      await start(withOAuth: true);
-      for (final tamper in [
-        {'state': 'faux'},
-        {'iss': 'https://pirate.example'},
-      ]) {
-        create(withBrowser: true);
-        browser.tamper = tamper;
-        expect(
-          failure(await client.connect(McpEndpoint(url: server.httpUrl))),
-          isA<AuthRequired>(),
+    for (final (label, status, type) in [
+      ('page web', 200, 'text/html'),
+      ('API qui refuse', 404, 'application/json'),
+      ('API qui répond autre chose', 200, 'application/json'),
+    ]) {
+      test('$label : une seule erreur, sur le protocole', () async {
+        final page = await HttpServer.bind('127.0.0.1', 0);
+        addTearDown(() => page.close(force: true));
+        page.listen((request) {
+          request.response
+            ..statusCode = status
+            ..headers.contentType = ContentType.parse(type)
+            ..write(type == 'text/html' ? '<html></html>' : '{"ok":true}');
+          request.response.close();
+        });
+        create();
+        final watch = Stopwatch()..start();
+        final result = await client.connect(
+          McpEndpoint(url: Uri.parse('http://127.0.0.1:${page.port}/')),
         );
-      }
-      expect(server.oauth!.steps, isNot(contains('token')));
-    });
+        expect(failure(result), isA<McpTransportUnknown>());
+        expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+      });
+    }
+  });
+
+  test('une nouvelle demande annule la précédente', () async {
+    await start();
+    final silent = await ServerSocket.bind('127.0.0.1', 0);
+    addTearDown(silent.close);
+    create();
+    final first = client.connect(
+      McpEndpoint(url: Uri.parse('http://127.0.0.1:${silent.port}/')),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    ok(await client.connect(McpEndpoint(url: server.httpUrl)));
+    expect(failure(await first), isA<Cancelled>());
+    expect(ok(await client.listTools()), isNotEmpty);
+  });
+
+  test('coupure par le serveur signalée, pas la fermeture par l’app', () async {
+    await start();
+    create();
+    final events = <McpEvent>[];
+    client.events.listen(events.add);
+    final endpoint = McpEndpoint(
+      url: server.sseUrl!,
+      transport: McpTransport.sse,
+    );
+    ok(await client.connect(endpoint));
+    await client.close();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(events, isEmpty);
+    ok(await client.connect(endpoint));
+    await server.close();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(events, [McpEvent.closed]);
   });
 }

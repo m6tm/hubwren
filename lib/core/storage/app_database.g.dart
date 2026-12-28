@@ -44,6 +44,15 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, ServerRow> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<McpTransport?>($ServersTable.$convertertransportn);
+  @override
+  late final GeneratedColumnWithTypeConverter<McpTransport?, String>
+  detectedTransport = GeneratedColumn<String>(
+    'detected_transport',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<McpTransport?>($ServersTable.$converterdetectedTransportn);
   static const VerificationMeta _isGatewayMeta = const VerificationMeta(
     'isGateway',
   );
@@ -114,6 +123,7 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, ServerRow> {
     name,
     url,
     transport,
+    detectedTransport,
     isGateway,
     headers,
     secretHeaderNames,
@@ -197,6 +207,12 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, ServerRow> {
           data['${effectivePrefix}transport'],
         ),
       ),
+      detectedTransport: $ServersTable.$converterdetectedTransportn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}detected_transport'],
+        ),
+      ),
       isGateway: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_gateway'],
@@ -241,6 +257,14 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, ServerRow> {
       const EnumNameConverter<McpTransport>(McpTransport.values);
   static JsonTypeConverter2<McpTransport?, String?, String?>
   $convertertransportn = JsonTypeConverter2.asNullable($convertertransport);
+  static JsonTypeConverter2<McpTransport, String, String>
+  $converterdetectedTransport = const EnumNameConverter<McpTransport>(
+    McpTransport.values,
+  );
+  static JsonTypeConverter2<McpTransport?, String?, String?>
+  $converterdetectedTransportn = JsonTypeConverter2.asNullable(
+    $converterdetectedTransport,
+  );
   static TypeConverter<Map<String, Object?>, String> $converterheaders =
       const JsonObjectConverter();
   static TypeConverter<List<String>, String> $convertersecretHeaderNames =
@@ -258,6 +282,7 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
   final String name;
   final String url;
   final McpTransport? transport;
+  final McpTransport? detectedTransport;
   final bool isGateway;
   final Map<String, Object?> headers;
   final List<String> secretHeaderNames;
@@ -269,6 +294,7 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
     required this.name,
     required this.url,
     this.transport,
+    this.detectedTransport,
     required this.isGateway,
     required this.headers,
     required this.secretHeaderNames,
@@ -285,6 +311,11 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
     if (!nullToAbsent || transport != null) {
       map['transport'] = Variable<String>(
         $ServersTable.$convertertransportn.toSql(transport),
+      );
+    }
+    if (!nullToAbsent || detectedTransport != null) {
+      map['detected_transport'] = Variable<String>(
+        $ServersTable.$converterdetectedTransportn.toSql(detectedTransport),
       );
     }
     map['is_gateway'] = Variable<bool>(isGateway);
@@ -320,6 +351,9 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
       transport: transport == null && nullToAbsent
           ? const Value.absent()
           : Value(transport),
+      detectedTransport: detectedTransport == null && nullToAbsent
+          ? const Value.absent()
+          : Value(detectedTransport),
       isGateway: Value(isGateway),
       headers: Value(headers),
       secretHeaderNames: Value(secretHeaderNames),
@@ -343,6 +377,9 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
       transport: $ServersTable.$convertertransportn.fromJson(
         serializer.fromJson<String?>(json['transport']),
       ),
+      detectedTransport: $ServersTable.$converterdetectedTransportn.fromJson(
+        serializer.fromJson<String?>(json['detectedTransport']),
+      ),
       isGateway: serializer.fromJson<bool>(json['isGateway']),
       headers: serializer.fromJson<Map<String, Object?>>(json['headers']),
       secretHeaderNames: serializer.fromJson<List<String>>(
@@ -365,6 +402,9 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
       'transport': serializer.toJson<String?>(
         $ServersTable.$convertertransportn.toJson(transport),
       ),
+      'detectedTransport': serializer.toJson<String?>(
+        $ServersTable.$converterdetectedTransportn.toJson(detectedTransport),
+      ),
       'isGateway': serializer.toJson<bool>(isGateway),
       'headers': serializer.toJson<Map<String, Object?>>(headers),
       'secretHeaderNames': serializer.toJson<List<String>>(secretHeaderNames),
@@ -381,6 +421,7 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
     String? name,
     String? url,
     Value<McpTransport?> transport = const Value.absent(),
+    Value<McpTransport?> detectedTransport = const Value.absent(),
     bool? isGateway,
     Map<String, Object?>? headers,
     List<String>? secretHeaderNames,
@@ -392,6 +433,9 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
     name: name ?? this.name,
     url: url ?? this.url,
     transport: transport.present ? transport.value : this.transport,
+    detectedTransport: detectedTransport.present
+        ? detectedTransport.value
+        : this.detectedTransport,
     isGateway: isGateway ?? this.isGateway,
     headers: headers ?? this.headers,
     secretHeaderNames: secretHeaderNames ?? this.secretHeaderNames,
@@ -405,6 +449,9 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
       name: data.name.present ? data.name.value : this.name,
       url: data.url.present ? data.url.value : this.url,
       transport: data.transport.present ? data.transport.value : this.transport,
+      detectedTransport: data.detectedTransport.present
+          ? data.detectedTransport.value
+          : this.detectedTransport,
       isGateway: data.isGateway.present ? data.isGateway.value : this.isGateway,
       headers: data.headers.present ? data.headers.value : this.headers,
       secretHeaderNames: data.secretHeaderNames.present
@@ -423,6 +470,7 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
           ..write('name: $name, ')
           ..write('url: $url, ')
           ..write('transport: $transport, ')
+          ..write('detectedTransport: $detectedTransport, ')
           ..write('isGateway: $isGateway, ')
           ..write('headers: $headers, ')
           ..write('secretHeaderNames: $secretHeaderNames, ')
@@ -439,6 +487,7 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
     name,
     url,
     transport,
+    detectedTransport,
     isGateway,
     headers,
     secretHeaderNames,
@@ -454,6 +503,7 @@ class ServerRow extends DataClass implements Insertable<ServerRow> {
           other.name == this.name &&
           other.url == this.url &&
           other.transport == this.transport &&
+          other.detectedTransport == this.detectedTransport &&
           other.isGateway == this.isGateway &&
           other.headers == this.headers &&
           other.secretHeaderNames == this.secretHeaderNames &&
@@ -467,6 +517,7 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
   final Value<String> name;
   final Value<String> url;
   final Value<McpTransport?> transport;
+  final Value<McpTransport?> detectedTransport;
   final Value<bool> isGateway;
   final Value<Map<String, Object?>> headers;
   final Value<List<String>> secretHeaderNames;
@@ -479,6 +530,7 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
     this.name = const Value.absent(),
     this.url = const Value.absent(),
     this.transport = const Value.absent(),
+    this.detectedTransport = const Value.absent(),
     this.isGateway = const Value.absent(),
     this.headers = const Value.absent(),
     this.secretHeaderNames = const Value.absent(),
@@ -492,6 +544,7 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
     required String name,
     required String url,
     this.transport = const Value.absent(),
+    this.detectedTransport = const Value.absent(),
     required bool isGateway,
     required Map<String, Object?> headers,
     required List<String> secretHeaderNames,
@@ -512,6 +565,7 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
     Expression<String>? name,
     Expression<String>? url,
     Expression<String>? transport,
+    Expression<String>? detectedTransport,
     Expression<bool>? isGateway,
     Expression<String>? headers,
     Expression<String>? secretHeaderNames,
@@ -525,6 +579,7 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
       if (name != null) 'name': name,
       if (url != null) 'url': url,
       if (transport != null) 'transport': transport,
+      if (detectedTransport != null) 'detected_transport': detectedTransport,
       if (isGateway != null) 'is_gateway': isGateway,
       if (headers != null) 'headers': headers,
       if (secretHeaderNames != null) 'secret_header_names': secretHeaderNames,
@@ -540,6 +595,7 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
     Value<String>? name,
     Value<String>? url,
     Value<McpTransport?>? transport,
+    Value<McpTransport?>? detectedTransport,
     Value<bool>? isGateway,
     Value<Map<String, Object?>>? headers,
     Value<List<String>>? secretHeaderNames,
@@ -553,6 +609,7 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
       name: name ?? this.name,
       url: url ?? this.url,
       transport: transport ?? this.transport,
+      detectedTransport: detectedTransport ?? this.detectedTransport,
       isGateway: isGateway ?? this.isGateway,
       headers: headers ?? this.headers,
       secretHeaderNames: secretHeaderNames ?? this.secretHeaderNames,
@@ -578,6 +635,13 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
     if (transport.present) {
       map['transport'] = Variable<String>(
         $ServersTable.$convertertransportn.toSql(transport.value),
+      );
+    }
+    if (detectedTransport.present) {
+      map['detected_transport'] = Variable<String>(
+        $ServersTable.$converterdetectedTransportn.toSql(
+          detectedTransport.value,
+        ),
       );
     }
     if (isGateway.present) {
@@ -621,12 +685,238 @@ class ServersCompanion extends UpdateCompanion<ServerRow> {
           ..write('name: $name, ')
           ..write('url: $url, ')
           ..write('transport: $transport, ')
+          ..write('detectedTransport: $detectedTransport, ')
           ..write('isGateway: $isGateway, ')
           ..write('headers: $headers, ')
           ..write('secretHeaderNames: $secretHeaderNames, ')
           ..write('enabled: $enabled, ')
           ..write('status: $status, ')
           ..write('statusAt: $statusAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ServerCatalogsTable extends ServerCatalogs
+    with TableInfo<$ServerCatalogsTable, ServerCatalogRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ServerCatalogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES servers (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Map<String, Object?>, String>
+  content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<Map<String, Object?>>($ServerCatalogsTable.$convertercontent);
+  @override
+  List<GeneratedColumn> get $columns => [serverId, content];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'server_catalogs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ServerCatalogRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {serverId};
+  @override
+  ServerCatalogRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ServerCatalogRow(
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      content: $ServerCatalogsTable.$convertercontent.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}content'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $ServerCatalogsTable createAlias(String alias) {
+    return $ServerCatalogsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Map<String, Object?>, String> $convertercontent =
+      const JsonObjectConverter();
+}
+
+class ServerCatalogRow extends DataClass
+    implements Insertable<ServerCatalogRow> {
+  final String serverId;
+  final Map<String, Object?> content;
+  const ServerCatalogRow({required this.serverId, required this.content});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['server_id'] = Variable<String>(serverId);
+    {
+      map['content'] = Variable<String>(
+        $ServerCatalogsTable.$convertercontent.toSql(content),
+      );
+    }
+    return map;
+  }
+
+  ServerCatalogsCompanion toCompanion(bool nullToAbsent) {
+    return ServerCatalogsCompanion(
+      serverId: Value(serverId),
+      content: Value(content),
+    );
+  }
+
+  factory ServerCatalogRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ServerCatalogRow(
+      serverId: serializer.fromJson<String>(json['serverId']),
+      content: serializer.fromJson<Map<String, Object?>>(json['content']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'serverId': serializer.toJson<String>(serverId),
+      'content': serializer.toJson<Map<String, Object?>>(content),
+    };
+  }
+
+  ServerCatalogRow copyWith({
+    String? serverId,
+    Map<String, Object?>? content,
+  }) => ServerCatalogRow(
+    serverId: serverId ?? this.serverId,
+    content: content ?? this.content,
+  );
+  ServerCatalogRow copyWithCompanion(ServerCatalogsCompanion data) {
+    return ServerCatalogRow(
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      content: data.content.present ? data.content.value : this.content,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServerCatalogRow(')
+          ..write('serverId: $serverId, ')
+          ..write('content: $content')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(serverId, content);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ServerCatalogRow &&
+          other.serverId == this.serverId &&
+          other.content == this.content);
+}
+
+class ServerCatalogsCompanion extends UpdateCompanion<ServerCatalogRow> {
+  final Value<String> serverId;
+  final Value<Map<String, Object?>> content;
+  final Value<int> rowid;
+  const ServerCatalogsCompanion({
+    this.serverId = const Value.absent(),
+    this.content = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ServerCatalogsCompanion.insert({
+    required String serverId,
+    required Map<String, Object?> content,
+    this.rowid = const Value.absent(),
+  }) : serverId = Value(serverId),
+       content = Value(content);
+  static Insertable<ServerCatalogRow> custom({
+    Expression<String>? serverId,
+    Expression<String>? content,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (serverId != null) 'server_id': serverId,
+      if (content != null) 'content': content,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ServerCatalogsCompanion copyWith({
+    Value<String>? serverId,
+    Value<Map<String, Object?>>? content,
+    Value<int>? rowid,
+  }) {
+    return ServerCatalogsCompanion(
+      serverId: serverId ?? this.serverId,
+      content: content ?? this.content,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(
+        $ServerCatalogsTable.$convertercontent.toSql(content.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServerCatalogsCompanion(')
+          ..write('serverId: $serverId, ')
+          ..write('content: $content, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3372,6 +3662,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ServersTable servers = $ServersTable(this);
+  late final $ServerCatalogsTable serverCatalogs = $ServerCatalogsTable(this);
   late final $AiProvidersTable aiProviders = $AiProvidersTable(this);
   late final $ConversationsTable conversations = $ConversationsTable(this);
   late final $ConversationServersTable conversationServers =
@@ -3402,6 +3693,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     servers,
+    serverCatalogs,
     aiProviders,
     conversations,
     conversationServers,
@@ -3416,6 +3708,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'servers',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('server_catalogs', kind: UpdateKind.delete)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'conversations',
@@ -3452,6 +3751,7 @@ typedef $$ServersTableCreateCompanionBuilder = ServersCompanion Function({
   required String name,
   required String url,
   Value<McpTransport?> transport,
+  Value<McpTransport?> detectedTransport,
   required bool isGateway,
   required Map<String, Object?> headers,
   required List<String> secretHeaderNames,
@@ -3465,6 +3765,7 @@ typedef $$ServersTableUpdateCompanionBuilder = ServersCompanion Function({
   Value<String> name,
   Value<String> url,
   Value<McpTransport?> transport,
+  Value<McpTransport?> detectedTransport,
   Value<bool> isGateway,
   Value<Map<String, Object?>> headers,
   Value<List<String>> secretHeaderNames,
@@ -3477,6 +3778,24 @@ typedef $$ServersTableUpdateCompanionBuilder = ServersCompanion Function({
 final class $$ServersTableReferences
     extends BaseReferences<_$AppDatabase, $ServersTable, ServerRow> {
   $$ServersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ServerCatalogsTable, List<ServerCatalogRow>>
+  _serverCatalogsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.serverCatalogs,
+    aliasName: 'servers__id__server_catalogs__server_id',
+  );
+
+  $$ServerCatalogsTableProcessedTableManager get serverCatalogsRefs {
+    final manager = $$ServerCatalogsTableTableManager(
+      $_db,
+      $_db.serverCatalogs,
+    ).filter((f) => f.serverId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_serverCatalogsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<
     $ConversationServersTable,
@@ -3551,6 +3870,12 @@ class $$ServersTableFilterComposer
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<McpTransport?, McpTransport, String>
+  get detectedTransport => $composableBuilder(
+    column: $table.detectedTransport,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
   ColumnFilters<bool> get isGateway => $composableBuilder(
     column: $table.isGateway,
     builder: (column) => ColumnFilters(column),
@@ -3588,6 +3913,31 @@ class $$ServersTableFilterComposer
         column: $table.statusAt,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  Expression<bool> serverCatalogsRefs(
+    Expression<bool> Function($$ServerCatalogsTableFilterComposer f) f,
+  ) {
+    final $$ServerCatalogsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.serverCatalogs,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServerCatalogsTableFilterComposer(
+            $db: $db,
+            $table: $db.serverCatalogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> conversationServersRefs(
     Expression<bool> Function($$ConversationServersTableFilterComposer f) f,
@@ -3669,6 +4019,11 @@ class $$ServersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get detectedTransport => $composableBuilder(
+    column: $table.detectedTransport,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isGateway => $composableBuilder(
     column: $table.isGateway,
     builder: (column) => ColumnOrderings(column),
@@ -3721,6 +4076,12 @@ class $$ServersTableAnnotationComposer
   GeneratedColumnWithTypeConverter<McpTransport?, String> get transport =>
       $composableBuilder(column: $table.transport, builder: (column) => column);
 
+  GeneratedColumnWithTypeConverter<McpTransport?, String>
+  get detectedTransport => $composableBuilder(
+    column: $table.detectedTransport,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isGateway =>
       $composableBuilder(column: $table.isGateway, builder: (column) => column);
 
@@ -3741,6 +4102,31 @@ class $$ServersTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<DateTime?, int> get statusAt =>
       $composableBuilder(column: $table.statusAt, builder: (column) => column);
+
+  Expression<T> serverCatalogsRefs<T extends Object>(
+    Expression<T> Function($$ServerCatalogsTableAnnotationComposer a) f,
+  ) {
+    final $$ServerCatalogsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.serverCatalogs,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServerCatalogsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.serverCatalogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<T> conversationServersRefs<T extends Object>(
     Expression<T> Function($$ConversationServersTableAnnotationComposer a) f,
@@ -3808,6 +4194,7 @@ class $$ServersTableTableManager
           (ServerRow, $$ServersTableReferences),
           ServerRow,
           PrefetchHooks Function({
+            bool serverCatalogsRefs,
             bool conversationServersRefs,
             bool toolRulesRefs,
           })
@@ -3829,6 +4216,7 @@ class $$ServersTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> url = const Value.absent(),
                 Value<McpTransport?> transport = const Value.absent(),
+                Value<McpTransport?> detectedTransport = const Value.absent(),
                 Value<bool> isGateway = const Value.absent(),
                 Value<Map<String, Object?>> headers = const Value.absent(),
                 Value<List<String>> secretHeaderNames = const Value.absent(),
@@ -3841,6 +4229,7 @@ class $$ServersTableTableManager
                 name: name,
                 url: url,
                 transport: transport,
+                detectedTransport: detectedTransport,
                 isGateway: isGateway,
                 headers: headers,
                 secretHeaderNames: secretHeaderNames,
@@ -3855,6 +4244,7 @@ class $$ServersTableTableManager
                 required String name,
                 required String url,
                 Value<McpTransport?> transport = const Value.absent(),
+                Value<McpTransport?> detectedTransport = const Value.absent(),
                 required bool isGateway,
                 required Map<String, Object?> headers,
                 required List<String> secretHeaderNames,
@@ -3867,6 +4257,7 @@ class $$ServersTableTableManager
                 name: name,
                 url: url,
                 transport: transport,
+                detectedTransport: detectedTransport,
                 isGateway: isGateway,
                 headers: headers,
                 secretHeaderNames: secretHeaderNames,
@@ -3884,16 +4275,41 @@ class $$ServersTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({conversationServersRefs = false, toolRulesRefs = false}) {
+              ({
+                serverCatalogsRefs = false,
+                conversationServersRefs = false,
+                toolRulesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (serverCatalogsRefs) db.serverCatalogs,
                     if (conversationServersRefs) db.conversationServers,
                     if (toolRulesRefs) db.toolRules,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (serverCatalogsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ServerRow,
+                          $ServersTable,
+                          ServerCatalogRow,
+                          $ServerCatalogsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServersTableReferences
+                              ._serverCatalogsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).serverCatalogsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'server_id',
+                          typedResults: items,
+                        ),
                       if (conversationServersRefs)
                         await $_getPrefetchedDataByColumns<
                           ServerRow,
@@ -3954,7 +4370,281 @@ typedef $$ServersTableProcessedTableManager =
       $$ServersTableUpdateCompanionBuilder,
       (ServerRow, $$ServersTableReferences),
       ServerRow,
-      PrefetchHooks Function({bool conversationServersRefs, bool toolRulesRefs})
+      PrefetchHooks Function({
+        bool serverCatalogsRefs,
+        bool conversationServersRefs,
+        bool toolRulesRefs,
+      })
+    >;
+typedef $$ServerCatalogsTableCreateCompanionBuilder =
+    ServerCatalogsCompanion Function({
+      required String serverId,
+      required Map<String, Object?> content,
+      Value<int> rowid,
+    });
+typedef $$ServerCatalogsTableUpdateCompanionBuilder =
+    ServerCatalogsCompanion Function({
+      Value<String> serverId,
+      Value<Map<String, Object?>> content,
+      Value<int> rowid,
+    });
+
+final class $$ServerCatalogsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ServerCatalogsTable, ServerCatalogRow> {
+  $$ServerCatalogsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ServersTable _serverIdTable(_$AppDatabase db) =>
+      db.servers.createAlias('server_catalogs__server_id__servers__id');
+
+  $$ServersTableProcessedTableManager get serverId {
+    final $_column = $_itemColumn<String>('server_id')!;
+
+    final manager = $$ServersTableTableManager(
+      $_db,
+      $_db.servers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_serverIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ServerCatalogsTableFilterComposer
+    extends Composer<_$AppDatabase, $ServerCatalogsTable> {
+  $$ServerCatalogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<
+    Map<String, Object?>,
+    Map<String, Object>,
+    String
+  >
+  get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  $$ServersTableFilterComposer get serverId {
+    final $$ServersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableFilterComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ServerCatalogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ServerCatalogsTable> {
+  $$ServerCatalogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServersTableOrderingComposer get serverId {
+    final $$ServersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableOrderingComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ServerCatalogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ServerCatalogsTable> {
+  $$ServerCatalogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<Map<String, Object?>, String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  $$ServersTableAnnotationComposer get serverId {
+    final $$ServersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ServerCatalogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ServerCatalogsTable,
+          ServerCatalogRow,
+          $$ServerCatalogsTableFilterComposer,
+          $$ServerCatalogsTableOrderingComposer,
+          $$ServerCatalogsTableAnnotationComposer,
+          $$ServerCatalogsTableCreateCompanionBuilder,
+          $$ServerCatalogsTableUpdateCompanionBuilder,
+          (ServerCatalogRow, $$ServerCatalogsTableReferences),
+          ServerCatalogRow,
+          PrefetchHooks Function({bool serverId})
+        > {
+  $$ServerCatalogsTableTableManager(
+    _$AppDatabase db,
+    $ServerCatalogsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ServerCatalogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ServerCatalogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ServerCatalogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> serverId = const Value.absent(),
+                Value<Map<String, Object?>> content = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ServerCatalogsCompanion(
+                serverId: serverId,
+                content: content,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String serverId,
+                required Map<String, Object?> content,
+                Value<int> rowid = const Value.absent(),
+              }) => ServerCatalogsCompanion.insert(
+                serverId: serverId,
+                content: content,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ServerCatalogsTable, ServerCatalogRow>(table),
+                  $$ServerCatalogsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({serverId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (serverId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.serverId,
+                        referencedTable: $$ServerCatalogsTableReferences
+                            ._serverIdTable(db),
+                        referencedColumn: $$ServerCatalogsTableReferences
+                            ._serverIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ServerCatalogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ServerCatalogsTable,
+      ServerCatalogRow,
+      $$ServerCatalogsTableFilterComposer,
+      $$ServerCatalogsTableOrderingComposer,
+      $$ServerCatalogsTableAnnotationComposer,
+      $$ServerCatalogsTableCreateCompanionBuilder,
+      $$ServerCatalogsTableUpdateCompanionBuilder,
+      (ServerCatalogRow, $$ServerCatalogsTableReferences),
+      ServerCatalogRow,
+      PrefetchHooks Function({bool serverId})
     >;
 typedef $$AiProvidersTableCreateCompanionBuilder =
     AiProvidersCompanion Function({
@@ -6107,6 +6797,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$ServersTableTableManager get servers =>
       $$ServersTableTableManager(_db, _db.servers);
+  $$ServerCatalogsTableTableManager get serverCatalogs =>
+      $$ServerCatalogsTableTableManager(_db, _db.serverCatalogs);
   $$AiProvidersTableTableManager get aiProviders =>
       $$AiProvidersTableTableManager(_db, _db.aiProviders);
   $$ConversationsTableTableManager get conversations =>

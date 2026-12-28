@@ -19,6 +19,13 @@ class TestOAuthServer {
   /// Seule ressource pour laquelle des jetons sont délivrés.
   final Uri resource;
 
+  /// Durée annoncée des jetons d'accès.
+  Duration tokenLifetime = const Duration(hours: 1);
+
+  /// À désactiver pour imiter un service plus fermé.
+  bool offersRegistration = true;
+  bool offersPkce = true;
+
   final _random = Random.secure();
   final Map<String, List<String>> _redirectUris = {};
   final Map<String, ({String clientId, String redirectUri, String challenge})>
@@ -53,6 +60,19 @@ class TestOAuthServer {
   /// Rend tous les jetons d'accès invalides, comme à leur expiration.
   void expireAccessTokens() => _accessTokens.clear();
 
+  /// Révoque l'accès, comme un utilisateur depuis le site du service.
+  void revokeEverything() {
+    _accessTokens.clear();
+    _refreshTokens.clear();
+  }
+
+  /// Oublie les applications enregistrées.
+  void forgetClients() => _redirectUris.clear();
+
+  /// Enregistre une application à la main.
+  void addClient(String clientId, String redirectUri) =>
+      _redirectUris[clientId] = [redirectUri];
+
   Future<void> close() => _server.close(force: true);
 
   String _token() => base64Url
@@ -68,10 +88,12 @@ class TestOAuthServer {
             'issuer': issuer.toString(),
             'authorization_endpoint': issuer.resolve('/authorize').toString(),
             'token_endpoint': issuer.resolve('/token').toString(),
-            'registration_endpoint': issuer.resolve('/register').toString(),
+            if (offersRegistration)
+              'registration_endpoint': issuer.resolve('/register').toString(),
+            'revocation_endpoint': issuer.resolve('/revoke').toString(),
             'response_types_supported': ['code'],
             'grant_types_supported': ['authorization_code', 'refresh_token'],
-            'code_challenge_methods_supported': ['S256'],
+            if (offersPkce) 'code_challenge_methods_supported': ['S256'],
             'token_endpoint_auth_methods_supported': ['none'],
             'authorization_response_iss_parameter_supported': true,
           });
@@ -91,6 +113,12 @@ class TestOAuthServer {
           _authorize(request);
         case ('POST', '/token'):
           await _exchange(request);
+        case ('POST', '/revoke'):
+          final form = Uri.splitQueryString(await utf8.decodeStream(request));
+          steps.add('revoke');
+          _refreshTokens.remove(form['token']);
+          _accessTokens.remove(form['token']);
+          _json(request, 200, {});
         default:
           _json(request, 404, {'error': 'not_found'});
       }
@@ -169,7 +197,7 @@ class TestOAuthServer {
       'access_token': access,
       'refresh_token': refresh,
       'token_type': 'Bearer',
-      'expires_in': 3600,
+      'expires_in': tokenLifetime.inSeconds,
     });
   }
 

@@ -23,23 +23,25 @@ import 'package:hubwren/features/permissions/domain/tool_rule.dart';
 import 'package:hubwren/features/servers/data/drift_server_repository.dart';
 import 'package:hubwren/features/servers/domain/mcp_client.dart';
 import 'package:hubwren/features/servers/domain/mcp_server.dart';
+import 'package:hubwren/features/servers/domain/server_catalog.dart';
 import 'package:hubwren/features/settings/data/drift_settings_repository.dart';
 
 import '../support/fakes.dart';
 import 'generated/schema.dart';
 
-/// Une version 2 fictive, pour éprouver le mécanisme de migration.
+/// Une version suivante fictive, pour éprouver le mécanisme de migration.
 class FutureDatabase extends AppDatabase {
   FutureDatabase(super.executor, {this.fails = false});
 
   final bool fails;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => super.schemaVersion + 1;
 
   @override
   Map<int, Future<void> Function(Migrator)> get steps => {
-    2: (m) async {
+    ...super.steps,
+    schemaVersion: (m) async {
       await customStatement(
         "ALTER TABLE servers ADD COLUMN note TEXT NOT NULL DEFAULT 'vide'",
       );
@@ -157,6 +159,51 @@ void main() {
       expect(await log.watchRecent().first, hasLength(1));
     },
   );
+
+  test('état de la connexion et contenu connu', () async {
+    ok(await servers.save(server('s1')));
+    const catalog = ServerCatalog(
+      tools: [
+        McpTool(
+          name: 'a',
+          title: 'A',
+          inputSchema: {
+            'required': ['x'],
+          },
+          readOnlyHint: true,
+        ),
+      ],
+      templates: [McpResourceTemplate(uriTemplate: 'x://{y}', name: 'y')],
+      prompts: [
+        McpPrompt(
+          name: 'p',
+          arguments: [McpPromptArgument(name: 'z', isRequired: true)],
+        ),
+      ],
+    );
+    ok(await servers.saveCatalog('s1', catalog));
+    expect(ok(await servers.readCatalog('s1')), catalog);
+    ok(
+      await servers.saveConnection(
+        's1',
+        status: ServerStatus.offline,
+        at: day,
+        detectedTransport: McpTransport.sse,
+      ),
+    );
+    ok(await servers.setEnabled('s1', enabled: false));
+    ok(await servers.saveConnection('s1', status: ServerStatus.error, at: day));
+    expect(
+      ok(await servers.find('s1')),
+      server('s1').copyWith(
+        status: ServerStatus.error,
+        enabled: false,
+        detectedTransport: () => McpTransport.sse,
+      ),
+    );
+    ok(await servers.delete('s1'));
+    expect(ok(await servers.readCatalog('s1')), isNull);
+  });
 
   test('modifier un serveur garde ses règles et ses conversations', () async {
     ok(await servers.save(server('s1')));
@@ -355,7 +402,7 @@ void main() {
     });
     tearDown(() => folder.deleteSync(recursive: true));
 
-    Future<void> fillV1() async {
+    Future<void> fill() async {
       final v1 = AppDatabase(NativeDatabase(file));
       ok(await DriftServerRepository(v1, secrets).save(server('s1')));
       await v1.close();
@@ -373,18 +420,37 @@ void main() {
       );
     });
 
-    test('v1 → v2 fictive : données gardées, colonne ajoutée', () async {
-      await fillV1();
-      final v2 = FutureDatabase(NativeDatabase(file));
-      final row = await v2
-          .customSelect('SELECT name, note FROM servers')
-          .getSingle();
-      expect(row.data, {'name': 's1', 'note': 'vide'});
-      await v2.close();
+    test('v1 → v2 : schéma exact, serveur gardé', () async {
+      final verifier = SchemaVerifier(GeneratedHelper());
+      final schema = await verifier.schemaAt(1);
+      schema.rawDatabase.execute(
+        'INSERT INTO servers (id, name, url, is_gateway, headers, '
+        'secret_header_names, enabled, status) VALUES '
+        "('s', 'Notes', 'https://a.example/mcp', 0, '{}', '[]', 1, 'unknown')",
+      );
+      final upgraded = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(upgraded, 2);
+      final repository = DriftServerRepository(upgraded, secrets);
+      expect(ok(await repository.find('s'))!.name, 'Notes');
+      expect(ok(await repository.readCatalog('s')), isNull);
+      await upgraded.close();
     });
 
-    test('migration interrompue : base v1 intacte', () async {
-      await fillV1();
+    test(
+      'version suivante fictive : données gardées, colonne ajoutée',
+      () async {
+        await fill();
+        final v2 = FutureDatabase(NativeDatabase(file));
+        final row = await v2
+            .customSelect('SELECT name, note FROM servers')
+            .getSingle();
+        expect(row.data, {'name': 's1', 'note': 'vide'});
+        await v2.close();
+      },
+    );
+
+    test('migration interrompue : base intacte', () async {
+      await fill();
       final broken = FutureDatabase(NativeDatabase(file), fails: true);
       await expectLater(
         broken.customSelect('SELECT 1').get(),

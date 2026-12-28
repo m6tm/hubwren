@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/chat/presentation/conversations_screen.dart';
+import '../features/servers/presentation/server_detail_screen.dart';
+import '../features/servers/presentation/server_form_screen.dart';
 import '../features/servers/presentation/servers_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../prototype/prototype_screen.dart';
@@ -11,6 +13,9 @@ abstract final class AppRoutes {
   static const chat = '/chat';
   static const servers = '/servers';
   static const settings = '/settings';
+  static const newServer = '/servers/new';
+  static String server(String id) => '/servers/$id';
+  static String editServer(String id) => '/servers/$id/edit';
   static const prototype = '/prototype';
 }
 
@@ -44,6 +49,26 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.servers,
                 builder: (_, _) => const ServersScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (_, _) => const ServerFormScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => ServerDetailScreen(
+                      serverId: state.pathParameters['id']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        builder: (_, state) => ServerFormScreen(
+                          serverId: state.pathParameters['id'],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
