@@ -82,6 +82,9 @@ class ModelCatalogs extends Table {
 class Conversations extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
+
+  /// Titre et texte pour la recherche, voir `foldText`.
+  TextColumn get searchTitle => text().withDefault(const Constant(''))();
   TextColumn get provider => textEnum<AiProviderType>().nullable()();
   TextColumn get model => text().nullable()();
   BoolColumn get pinned => boolean()();
@@ -110,6 +113,7 @@ class ConversationServers extends Table {
   name: 'messages_conversation',
   columns: {#conversationId, #createdAt},
 )
+@TableIndex(name: 'messages_pending', columns: {#pending})
 class Messages extends Table {
   TextColumn get id => text()();
   TextColumn get conversationId =>
@@ -119,6 +123,10 @@ class Messages extends Table {
 
   /// Texte, appels d'outils et résultats, dans un JSON versionné.
   TextColumn get content => text().map(const JsonObjectConverter())();
+  TextColumn get searchText => text().withDefault(const Constant(''))();
+
+  /// Coupé si l'app s'arrête, voir `Message.isPending`.
+  BoolColumn get pending => boolean().withDefault(const Constant(false))();
   IntColumn get createdAt => integer().map(const TimeConverter())();
 
   @override
@@ -142,6 +150,7 @@ class ToolRules extends Table {
 /// Sans lien vers `servers` : le journal survit à la suppression du serveur.
 @DataClassName('ActionLogRow')
 @TableIndex(name: 'action_log_started', columns: {#startedAt})
+@TableIndex(name: 'action_log_tool', columns: {#serverId, #toolName})
 class ActionLog extends Table {
   TextColumn get id => text()();
   TextColumn get serverId => text()();
@@ -151,6 +160,11 @@ class ActionLog extends Table {
   TextColumn get origin => textEnum<ActionOrigin>()();
   TextColumn get state => textEnum<ToolCallState>()();
   TextColumn get result => text().nullable()();
+  TextColumn get problem => textEnum<ToolProblem>().nullable()();
+  TextColumn get approval => textEnum<ActionApproval>().nullable()();
+
+  /// Sans lien vers `conversations`, pour la même raison.
+  TextColumn get conversationId => text().nullable()();
   IntColumn get startedAt => integer().map(const TimeConverter())();
   IntColumn get durationMs => integer().nullable()();
 
@@ -196,7 +210,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   /// `steps[n]` fait passer la base de la version n - 1 à n. En SQL, pour
   /// qu'une étape ne change pas quand les tables évoluent ensuite.
@@ -219,6 +233,24 @@ class AppDatabase extends _$AppDatabase {
       'fetched_at INTEGER NOT NULL, '
       'PRIMARY KEY (type))',
     ),
+    // Le chat n'existait pas avant : `lower` suffit, sans retirer les accents.
+    4: (_) async {
+      for (final statement in const [
+        "ALTER TABLE conversations ADD COLUMN search_title TEXT NOT NULL DEFAULT ''",
+        'UPDATE conversations SET search_title = lower(title)',
+        "ALTER TABLE messages ADD COLUMN search_text TEXT NOT NULL DEFAULT ''",
+        'ALTER TABLE messages ADD COLUMN pending INTEGER NOT NULL DEFAULT 0 '
+            'CHECK (pending IN (0, 1))',
+        "UPDATE messages SET search_text = lower(json_extract(content, '\$.text'))",
+        'CREATE INDEX messages_pending ON messages (pending)',
+        'ALTER TABLE action_log ADD COLUMN problem TEXT NULL',
+        'ALTER TABLE action_log ADD COLUMN approval TEXT NULL',
+        'ALTER TABLE action_log ADD COLUMN conversation_id TEXT NULL',
+        'CREATE INDEX action_log_tool ON action_log (server_id, tool_name)',
+      ]) {
+        await customStatement(statement);
+      }
+    },
   };
 
   @override

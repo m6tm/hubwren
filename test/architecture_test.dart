@@ -50,12 +50,23 @@ void main() {
   });
 
   test('le SDK MCP reste dans la couche de données des serveurs', () {
-    final outside = offenders('lib/', RegExp('^package:mcp_dart/')).where(
-      (o) =>
-          !o.startsWith('lib/features/servers/data/') &&
-          !o.startsWith('lib/prototype/'),
-    );
+    final outside = offenders(
+      'lib/',
+      RegExp('^package:mcp_dart/'),
+    ).where((o) => !o.startsWith('lib/features/servers/data/'));
     expect(outside, isEmpty);
+  });
+
+  test('un seul endroit exécute les outils', () {
+    expect(
+      [
+        for (final MapEntry(key: path, value: source) in files.entries)
+          if (source.contains(RegExp(r'\.callTool\b')) &&
+              !path.startsWith('lib/features/servers/data/'))
+            path,
+      ],
+      ['lib/features/permissions/domain/tool_executor.dart'],
+    );
   });
 
   test('ni mesure d’audience ni rapport de plantage', () {

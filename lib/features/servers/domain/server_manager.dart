@@ -70,6 +70,8 @@ class ServerManager {
     for (final id in _order) ?_connections[id]?.session,
   ];
 
+  ServerSession? session(String serverId) => _connections[serverId]?.session;
+
   /// Connexion à utiliser pour lire ou appeler un outil.
   McpClient? client(String serverId) => _connections[serverId]?.client;
 

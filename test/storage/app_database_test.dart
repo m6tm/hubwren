@@ -157,7 +157,7 @@ void main() {
       expect(secrets.values, isEmpty);
       expect((await rules.watchAll().first).single.serverId, 's2');
       expect(ok(await conversations.find('c1'))!.activeServerIds, {'s2'});
-      expect(await log.watchRecent().first, hasLength(1));
+      expect(await log.watch().first, hasLength(1));
     },
   );
 
@@ -256,7 +256,8 @@ void main() {
       ),
     );
     Future<List<String>> ids([String search = '']) async => [
-      for (final c in await conversations.watchAll(search: search).first) c.id,
+      for (final c in await conversations.watchAll(search: search).first)
+        c.conversation.id,
     ];
     expect(await ids(), ['c', 'b', 'a']);
     expect(await ids('voy'), ['b']);
@@ -369,14 +370,133 @@ void main() {
     for (var i = 0; i < 3; i++) {
       ok(await log.save(entry('l$i', minutes: i)));
     }
-    final recent = await log.watchRecent(limit: 2).first;
+    final recent = await log.watch(limit: 2).first;
     expect(recent.map((e) => e.id), ['l2', 'l1']);
     expect(recent.first.duration, const Duration(milliseconds: 42));
     expect(recent.first.arguments['title'], 'Pain');
     final raw = await db.customSelect('SELECT * FROM action_log').get();
     expect('${raw.map((r) => r.data)}', isNot(contains('S3cr3t')));
     ok(await log.clear());
-    expect(await log.watchRecent().first, isEmpty);
+    expect(await log.watch().first, isEmpty);
+  });
+
+  test('recherche : accents, passage du message, limite', () async {
+    ok(await conversations.save(conversation('a', title: 'Déjeuner')));
+    ok(await conversations.save(conversation('b', minutes: 1)));
+    ok(
+      await messages.save(
+        Message(
+          id: 'm',
+          conversationId: 'b',
+          role: MessageRole.user,
+          createdAt: day,
+          text: '${'long texte ' * 40}Réserver à Orléans ${'fin ' * 40}',
+        ),
+      ),
+    );
+    Future<List<ConversationSummary>> found(String search) =>
+        conversations.watchAll(search: search).first;
+    expect((await found('dejeu')).single.conversation.id, 'a');
+    final hit = (await found('ORLEANS')).single;
+    expect(hit.conversation.id, 'b');
+    expect(hit.excerpt, contains('Orléans'));
+    expect(hit.excerpt.length, lessThan(400));
+    expect(await conversations.watchAll(limit: 1).first, hasLength(1));
+  });
+
+  test('conversation vierge retirée, les autres gardées', () async {
+    ok(await conversations.save(conversation('a')));
+    ok(await conversations.save(conversation('b').copyWith(draft: 'x')));
+    ok(await conversations.deleteIfBlank('a'));
+    ok(await conversations.deleteIfBlank('b'));
+    expect(ok(await conversations.find('a')), isNull);
+    expect(ok(await conversations.find('b')), isNotNull);
+    ok(await conversations.update('b', (c) => c.copyWith(title: 'T')));
+    ok(await conversations.update('absente', (c) => c.copyWith(title: 'T')));
+    expect(ok(await conversations.find('b'))!.draft, 'x');
+    expect(await conversations.watch('b').first, isNotNull);
+    expect(await conversations.watch('absente').first, isNull);
+  });
+
+  test('app tuée : appel « issue inconnue », accord jamais donné', () async {
+    ok(await conversations.save(conversation('c')));
+    ToolCall call(String id, ToolCallState state) => ToolCall(
+      id: id,
+      serverId: 's',
+      toolName: 't',
+      arguments: const {},
+      state: state,
+    );
+    Message message(String id, MessageStatus status, List<ToolCall> calls) =>
+        Message(
+          id: id,
+          conversationId: 'c',
+          role: MessageRole.assistant,
+          createdAt: day,
+          text: 'début',
+          status: status,
+          toolCalls: calls,
+        );
+    ok(await messages.save(message('m1', MessageStatus.streaming, const [])));
+    ok(
+      await messages.save(
+        message('m2', MessageStatus.complete, [
+          call('fait', ToolCallState.done),
+          call('parti', ToolCallState.running),
+          call('attend', ToolCallState.awaitingConfirmation),
+        ]),
+      ),
+    );
+    ok(await log.save(entry('l').copyWith(state: ToolCallState.running)));
+    ok(await messages.recover());
+    ok(await log.recover());
+    final [m1, m2] = ok(await messages.readConversation('c'));
+    expect(m1.status, MessageStatus.interrupted);
+    expect(m1.text, 'début');
+    expect(m2.toolCalls.map((c) => c.state), [
+      ToolCallState.done,
+      ToolCallState.unknown,
+      ToolCallState.cancelled,
+    ]);
+    expect((await log.watch().first).single.state, ToolCallState.unknown);
+  });
+
+  test('journal : filtres, purge, contenu très long coupé', () async {
+    for (var i = 0; i < 4; i++) {
+      ok(
+        await log.save(
+          entry('l$i', minutes: i).copyWith(
+            state: i.isEven ? ToolCallState.failed : null,
+            result: 'x' * 100000,
+          ),
+        ),
+      );
+    }
+    Future<List<String>> ids(ActionLogFilter filter) async => [
+      for (final e in await log.watch(filter: filter).first) e.id,
+    ];
+    expect(await ids(const ActionLogFilter(states: {ToolCallState.failed})), [
+      'l2',
+      'l0',
+    ]);
+    expect(await ids(const ActionLogFilter(tool: 'CREATE')), hasLength(4));
+    expect(await ids(const ActionLogFilter(serverId: 'autre')), isEmpty);
+    expect(
+      await ids(ActionLogFilter(since: day.add(const Duration(minutes: 2)))),
+      ['l3', 'l2'],
+    );
+    expect((await log.watch().first).first.result!.length, lessThan(30000));
+    ok(await log.deleteBefore(day.add(const Duration(minutes: 1))));
+    expect(await ids(const ActionLogFilter()), ['l3', 'l2', 'l1']);
+  });
+
+  test('durée de conservation du journal', () async {
+    final settings = DriftSettingsRepository(db);
+    expect(ok(await settings.readLogRetentionDays()), isNull);
+    ok(await settings.writeLogRetentionDays(30));
+    expect(ok(await settings.readLogRetentionDays()), 30);
+    ok(await settings.writeLogRetentionDays(null));
+    expect(ok(await settings.readLogRetentionDays()), isNull);
   });
 
   test('langue : enregistrée, modifiée, effacée', () async {
@@ -438,7 +558,7 @@ void main() {
         "('s', 'Notes', 'https://a.example/mcp', 0, '{}', '[]', 1, 'unknown')",
       );
       final upgraded = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(upgraded, 3);
+      await verifier.migrateAndValidate(upgraded, 4);
       final repository = DriftServerRepository(upgraded, secrets);
       expect(ok(await repository.find('s'))!.name, 'Notes');
       expect(ok(await repository.readCatalog('s')), isNull);
@@ -452,13 +572,43 @@ void main() {
         "INSERT INTO ai_providers (type, default_model) VALUES ('claude', 'm')",
       );
       final upgraded = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(upgraded, 3);
+      await verifier.migrateAndValidate(upgraded, 4);
       final repository = DriftAiProviderRepository(upgraded, secrets);
       expect(
         ok(await repository.find(AiProviderType.claude))!.defaultModel,
         'm',
       );
       expect(ok(await repository.readCatalog(AiProviderType.claude)), isNull);
+      await upgraded.close();
+    });
+
+    test('v3 → v4 : messages gardés, cherchables, coupures visibles', () async {
+      final verifier = SchemaVerifier(GeneratedHelper());
+      final schema = await verifier.schemaAt(3);
+      schema.rawDatabase
+        ..execute(
+          'INSERT INTO conversations (id, title, pinned, draft, created_at, '
+          "updated_at) VALUES ('c', 'Voyage', 0, '', 1, 1)",
+        )
+        ..execute(
+          'INSERT INTO messages (id, conversation_id, role, content, status, '
+          "created_at) VALUES ('m', 'c', 'user', "
+          "'{\"v\":1,\"text\":\"The vert\",\"toolCalls\":[]}', 'complete', 1)",
+        );
+      final upgraded = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(upgraded, 4);
+      final conversations = DriftConversationRepository(upgraded);
+      for (final search in ['VOYAGE', 'the vert']) {
+        expect(
+          await conversations.watchAll(search: search).first,
+          hasLength(1),
+          reason: search,
+        );
+      }
+      final history = ok(
+        await DriftMessageRepository(upgraded).readConversation('c'),
+      );
+      expect(history.single.text, 'The vert');
       await upgraded.close();
     });
 

@@ -10,157 +10,6 @@
   "languageSystem": "Langue du téléphone",
   "languageFrench": "Français",
   "languageEnglish": "English",
-  "protoTitle": "Prototype (Phase 0)",
-  "protoServer": "Serveur MCP",
-  "protoUrl": "Adresse du serveur",
-  "protoLegacySse": "Ancien transport HTTP+SSE",
-  "protoHeaderName": "Nom de l'en-tête (facultatif)",
-  "protoHeaderValue": "Valeur de l'en-tête",
-  "protoConnect": "Se connecter",
-  "protoConnected": "{name} {version}, protocole {protocol}, connecté en {ms} ms",
-  "@protoConnected": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "version": {
-        "type": "String"
-      },
-      "protocol": {
-        "type": "String"
-      },
-      "ms": {
-        "type": "int"
-      }
-    }
-  },
-  "protoCapabilities": "Capacités",
-  "protoTools": "Outils ({count})",
-  "@protoTools": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "protoArguments": "Paramètres (JSON)",
-  "protoInvalidJson": "Les paramètres doivent être un objet JSON.",
-  "protoCall": "Appeler l'outil",
-  "protoConversation": "Conversation avec Claude",
-  "protoApiKey": "Clé API Claude (gardée en mémoire seulement)",
-  "protoMessage": "Message",
-  "protoSend": "Envoyer",
-  "protoStop": "Arrêter",
-  "protoYou": "Vous : {text}",
-  "@protoYou": {
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "protoFirstToken": "premier fragment en {ms} ms",
-  "@protoFirstToken": {
-    "placeholders": {
-      "ms": {
-        "type": "int"
-      }
-    }
-  },
-  "protoUsage": "{input} jetons lus, {output} jetons écrits, arrêt : {stop}",
-  "@protoUsage": {
-    "placeholders": {
-      "input": {
-        "type": "int"
-      },
-      "output": {
-        "type": "int"
-      },
-      "stop": {
-        "type": "String"
-      }
-    }
-  },
-  "protoToolCall": "Appel de {name} : {arguments}",
-  "@protoToolCall": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "arguments": {
-        "type": "String"
-      }
-    }
-  },
-  "protoToolResult": "Résultat de {name} : {content}",
-  "@protoToolResult": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "content": {
-        "type": "String"
-      }
-    }
-  },
-  "protoToolError": "Erreur de {name} : {content}",
-  "@protoToolError": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "content": {
-        "type": "String"
-      }
-    }
-  },
-  "protoLimit": "Arrêt après {count} échanges avec le modèle.",
-  "@protoLimit": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "protoFailure": "Échec : {detail}",
-  "@protoFailure": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "protoConfirmTitle": "Autoriser {name} ?",
-  "@protoConfirmTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "protoAllow": "Autoriser",
-  "protoRefuse": "Refuser",
-  "protoTrustTitle": "Se connecter via {host} ?",
-  "@protoTrustTitle": {
-    "placeholders": {
-      "host": {
-        "type": "String"
-      }
-    }
-  },
-  "protoTrustBody": "Le serveur {server} demande une autorisation sur un autre site. N'acceptez que si vous reconnaissez {host}.",
-  "@protoTrustBody": {
-    "placeholders": {
-      "server": {
-        "type": "String"
-      },
-      "host": {
-        "type": "String"
-      }
-    }
-  },
-  "protoAuthDone": "Autorisation reçue. Vous pouvez revenir à Hubwren.",
-  "protoNetworkLog": "Journal réseau",
   "errorOffline": "Pas de connexion internet.",
   "errorTimeout": "Pas de réponse à temps.",
   "errorUnreachable": "Serveur injoignable. Vérifiez l'adresse et votre connexion.",
@@ -562,5 +411,407 @@
     }
   },
   "aiModelSearch": "Rechercher un modèle",
-  "aiModelNoMatch": "Aucun modèle ne correspond."
+  "aiModelNoMatch": "Aucun modèle ne correspond.",
+  "chatSearch": "Rechercher dans les conversations",
+  "chatNoMatch": "Aucune conversation ne contient « {query} ».",
+  "@chatNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "chatUntitled": "Conversation sans titre",
+  "chatRunning": "Réponse en cours",
+  "chatPinned": "Épinglée",
+  "chatPin": "Épingler",
+  "chatUnpin": "Ne plus épingler",
+  "chatRename": "Renommer",
+  "chatTitleField": "Titre",
+  "chatDeleteTitle": "Supprimer « {title} » ?",
+  "@chatDeleteTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeleteBody": "Tous ses messages seront effacés de ce téléphone.",
+  "chatDeleted": "Conversation supprimée",
+  "actionUndo": "Annuler",
+  "dateYesterday": "Hier",
+  "firstStepKey": "Ajouter une clé d'IA",
+  "firstStepKeyBody": "Claude, OpenAI ou Gemini, avec votre propre compte.",
+  "firstStepServer": "Ajouter un serveur MCP",
+  "firstStepServerBody": "Facultatif : il donne des outils à l'IA.",
+  "chatNeedsKeyTitle": "Il manque une clé d'IA",
+  "chatNeedsKeyBody": "Ajoutez une clé Claude, OpenAI ou Gemini pour discuter.",
+  "chatKeyMissing": "La clé {provider} de cette conversation a été supprimée.",
+  "@chatKeyMissing": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "chatGone": "Cette conversation n'existe plus.",
+  "chatMenu": "Actions de la conversation",
+  "chatStart": "Écrivez votre premier message.",
+  "chatInput": "Votre message",
+  "chatSend": "Envoyer",
+  "chatStop": "Arrêter",
+  "chatToBottom": "Aller en bas",
+  "chatThinking": "Réflexion…",
+  "chatPreparing": "Prépare l'appel de {tool}…",
+  "@chatPreparing": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolRunning": "Outil en cours…",
+  "chatRetryIn": "{seconds, plural, one{Nouvel essai dans {seconds} seconde.} other{Nouvel essai dans {seconds} secondes.}}",
+  "@chatRetryIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chatNoReply": "Ce message n'a pas eu de réponse.",
+  "chatInterrupted": "Réponse interrompue.",
+  "chatResume": "Reprendre",
+  "chatRegenerate": "Régénérer",
+  "chatReplied": "Réponse reçue.",
+  "messageMenu": "Actions du message",
+  "messageDeleteTitle": "Supprimer ce message ?",
+  "messageDeleteTools": "Les actions déjà exécutées par les outils ne sont pas annulées.",
+  "noticeMaxTokens": "Réponse coupée : longueur maximale atteinte.",
+  "noticeRefusal": "Le modèle a refusé de répondre.",
+  "noticeStepLimit": "Arrêt après de nombreux échanges avec les outils. Reprenez si vous voulez continuer.",
+  "noticeTimeLimit": "Arrêt : durée maximale atteinte. Reprenez si vous voulez continuer.",
+  "noticeOmitted": "{count, plural, one{{count} ancien message n'a pas été envoyé au modèle, faute de place.} other{{count} anciens messages n'ont pas été envoyés au modèle, faute de place.}}",
+  "@noticeOmitted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "optionsModel": "Modèle",
+  "optionsServers": "Serveurs de cette conversation",
+  "optionsTools": "{count, plural, =0{Aucun outil proposé au modèle.} one{{count} outil proposé au modèle.} other{{count} outils proposés au modèle.}}",
+  "@optionsTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "optionsManyTools": "Avec autant d'outils, le modèle choisit moins bien et chaque message coûte plus cher. Désactivez les serveurs inutiles ici.",
+  "optionsNotOffered": "Outils non proposés tant qu'il n'est pas connecté",
+  "optionsUnavailable": "{count, plural, one{{count} serveur indisponible} other{{count} serveurs indisponibles}}",
+  "@optionsUnavailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownImage": "[Image : {name}]",
+  "@markdownImage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkTitle": "Ouvrir ce lien ?",
+  "linkOpen": "Ouvrir",
+  "linkRefused": "Ce lien ne peut pas être ouvert.",
+  "linkFailed": "Aucune app n'a pu ouvrir ce lien.",
+  "approvalTitle": "Autoriser cet outil ?",
+  "approvalRank": "Autoriser ? ({position} sur {total})",
+  "@approvalRank": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalServer": "{server} ({host})",
+  "@approvalServer": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalOffline": "Ce serveur n'est pas connecté : l'appel échouera.",
+  "approvalChanged": "Cet outil a changé depuis que vous l'avez toujours autorisé. Relisez-le.",
+  "approvalFromResults": "Ces valeurs viennent d'un résultat d'outil, pas de vous : {names}. Vérifiez que c'est bien ce que vous voulez.",
+  "@approvalFromResults": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalReadOnly": "Lecture seule, d'après le serveur",
+  "approvalArguments": "Ce qui sera envoyé",
+  "approvalExact": "Exactement ces paramètres.",
+  "approvalLong": "{count} caractères : faites défiler pour tout lire.",
+  "@approvalLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalDescription": "Description donnée par le serveur",
+  "approvalAllow": "Autoriser une fois",
+  "approvalRefuse": "Refuser",
+  "approvalAlways": "Toujours autoriser cet outil",
+  "approvalBlock": "Bloquer cet outil",
+  "approvalAlwaysTitle": "Toujours autoriser {tool} ?",
+  "@approvalAlwaysTitle": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalAlwaysBody": "L'IA pourra l'utiliser sur {server} sans vous demander, avec n'importe quels paramètres. Vous pourrez changer d'avis dans Réglages > Autorisations.",
+  "@approvalAlwaysBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalAlwaysConfirm": "Toujours autoriser",
+  "approvalReview": "Examiner la demande",
+  "toolStateWaiting": "Attend votre accord",
+  "toolStateRunning": "En cours",
+  "toolStateDone": "Terminé",
+  "toolStateFailed": "Échec",
+  "toolStateRefused": "Refusé",
+  "toolStateBlocked": "Bloqué",
+  "toolStateCancelled": "Annulé",
+  "toolStateUnknown": "Issue inconnue",
+  "toolProblemUnknown": "Cet outil n'existe pas ou n'est plus proposé. Rien n'a été envoyé.",
+  "toolProblemArguments": "Paramètres illisibles. Rien n'a été envoyé.",
+  "toolProblemOffline": "Le serveur n'est pas connecté. Rien n'a été envoyé.",
+  "toolProblemNotRecorded": "L'app n'a pas pu enregistrer l'appel. Rien n'a été envoyé.",
+  "toolProblemRejected": "Le serveur a refusé l'appel.",
+  "toolProblemNoAnswer": "L'issue de cet appel est inconnue : il a pu être exécuté. Vérifiez avant de le relancer.",
+  "toolResult": "Résultat",
+  "toolResultEmpty": "Résultat vide",
+  "toolResultTruncated": "Résultat long : le modèle n'en reçoit qu'une partie.",
+  "copyNamed": "Copier : {name}",
+  "@copyNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "showAll": "Voir tout",
+  "durationMs": "{ms} ms",
+  "@durationMs": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "durationSeconds": "{seconds} s",
+  "@durationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleChange": "Changer la règle de {tool}",
+  "@ruleChange": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleTitle": "Quand l'IA veut l'utiliser",
+  "permissionsTitle": "Autorisations",
+  "permissionsSubtitle": "Règles des outils et journal des actions",
+  "permissionsAllowed": "Toujours autorisés",
+  "permissionsBlocked": "Bloqués",
+  "permissionsLog": "Journal",
+  "permissionsNoAllowed": "Aucun outil n'est toujours autorisé. L'app vous demande à chaque fois.",
+  "permissionsNoBlocked": "Aucun outil n'est bloqué.",
+  "rulesRemoveAll": "Tout retirer",
+  "rulesRemoveTitle": "Retirer les règles de {server} ?",
+  "@rulesRemoveTitle": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "rulesRemoveBody": "{count, plural, one{L'app redemandera votre accord pour {count} outil.} other{L'app redemandera votre accord pour {count} outils.}}",
+  "@rulesRemoveBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleSince": "Depuis le {date}",
+  "@ruleSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleInvalidated": "L'outil a changé : l'app redemande votre accord.",
+  "logMenu": "Actions du journal",
+  "logRetention": "Durée de conservation",
+  "logKeepAlways": "Toujours",
+  "logKeepDays": "{days, plural, one{{days} jour} other{{days} jours}}",
+  "@logKeepDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "logClear": "Effacer le journal",
+  "logClearTitle": "Effacer le journal ?",
+  "logClearBody": "La trace de toutes les actions sera perdue. Les conversations sont gardées.",
+  "logClearConfirm": "Tout effacer",
+  "logEmpty": "Aucune action pour le moment.",
+  "logNoMatch": "Aucune action ne correspond.",
+  "logAll": "Tous",
+  "logServer": "Serveur",
+  "logState": "Statut",
+  "logPeriod": "Période",
+  "logLastDays": "{days, plural, one{Dernières 24 heures} other{{days} derniers jours}}",
+  "@logLastDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "logDate": "Date",
+  "logDuration": "Durée",
+  "logOrigin": "Origine",
+  "logOriginModel": "Demandé par l'IA",
+  "logOriginManual": "Lancé à la main",
+  "logApproval": "Accord",
+  "logApprovalOnce": "Donné pour cet appel",
+  "logApprovalRule": "Règle « toujours autoriser »",
+  "logOpenConversation": "Ouvrir la conversation",
+  "logMasked": "Les clés et jetons reconnus sont masqués, et les contenus très longs coupés.",
+  "runTitle": "Exécuter un outil",
+  "runAction": "Exécuter",
+  "runAgain": "Relancer",
+  "runJson": "Paramètres (JSON)",
+  "runOnlyJson": "Ces paramètres sont trop particuliers pour un formulaire. Écrivez-les en JSON.",
+  "runShowJson": "Écrire en JSON",
+  "runShowForm": "Revenir au formulaire",
+  "runNotObject": "Écrivez un objet JSON valide, entre accolades.",
+  "runMissing": "Paramètres obligatoires absents : {names}",
+  "@runMissing": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "runFixFirst": "Corrigez d'abord les champs signalés.",
+  "runKeepsJson": "Le formulaire ne peut pas tout reprendre. Restez en JSON.",
+  "runAddItem": "Ajouter un élément",
+  "runRemoveItem": "Retirer l'élément {index}",
+  "@runRemoveItem": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "runNoChoice": "Non précisé",
+  "runYes": "Oui",
+  "runNo": "Non",
+  "fieldNotNumber": "Saisissez un nombre.",
+  "fieldNotInteger": "Saisissez un nombre entier.",
+  "fieldTooSmall": "Trop petit. Limite : {limit}.",
+  "@fieldTooSmall": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldTooBig": "Trop grand. Limite : {limit}.",
+  "@fieldTooBig": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldTooShort": "Trop court. Minimum : {limit} caractères.",
+  "@fieldTooShort": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldTooLong": "Trop long. Maximum : {limit} caractères.",
+  "@fieldTooLong": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldTooFew": "Pas assez d'éléments. Minimum : {limit}.",
+  "@fieldTooFew": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldTooMany": "Trop d'éléments. Maximum : {limit}.",
+  "@fieldTooMany": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldPattern": "Ce texte n'a pas la forme attendue par l'outil.",
+  "fieldFormat": "Format invalide.",
+  "fieldJson": "JSON invalide.",
+  "aboutTitle": "À propos",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicenses": "Licences open source"
 }

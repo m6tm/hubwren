@@ -102,6 +102,7 @@ class ContextWindow {
               callId: result.callId,
               content: truncateResult(result.content, limit),
               isError: result.isError,
+              fromServer: result.fromServer,
             ),
         ])
       else

@@ -129,11 +129,16 @@ class LlmToolResult {
     required this.callId,
     required this.content,
     this.isError = false,
+    this.fromServer = false,
   });
 
   final String callId;
   final String content;
   final bool isError;
+
+  /// Contenu écrit par un serveur, et non par l'app : à encadrer avant l'envoi,
+  /// voir `fenceUntrusted`.
+  final bool fromServer;
 }
 
 sealed class LlmEvent {

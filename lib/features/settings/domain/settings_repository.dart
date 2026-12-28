@@ -5,4 +5,9 @@ abstract interface class SettingsRepository {
   Future<Result<String?>> readLanguage();
 
   Future<Result<void>> writeLanguage(String? code);
+
+  /// Durée de conservation du journal d'actions, `null` pour toujours.
+  Future<Result<int?>> readLogRetentionDays();
+
+  Future<Result<void>> writeLogRetentionDays(int? days);
 }

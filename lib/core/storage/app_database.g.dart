@@ -1498,6 +1498,18 @@ class $ConversationsTable extends Conversations
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _searchTitleMeta = const VerificationMeta(
+    'searchTitle',
+  );
+  @override
+  late final GeneratedColumn<String> searchTitle = GeneratedColumn<String>(
+    'search_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<AiProviderType?, String>
   provider = GeneratedColumn<String>(
@@ -1559,6 +1571,7 @@ class $ConversationsTable extends Conversations
   List<GeneratedColumn> get $columns => [
     id,
     title,
+    searchTitle,
     provider,
     model,
     pinned,
@@ -1590,6 +1603,15 @@ class $ConversationsTable extends Conversations
       );
     } else if (isInserting) {
       context.missing(_titleMeta);
+    }
+    if (data.containsKey('search_title')) {
+      context.handle(
+        _searchTitleMeta,
+        searchTitle.isAcceptableOrUnknown(
+          data['search_title']!,
+          _searchTitleMeta,
+        ),
+      );
     }
     if (data.containsKey('model')) {
       context.handle(
@@ -1629,6 +1651,10 @@ class $ConversationsTable extends Conversations
       title: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}title'],
+      )!,
+      searchTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}search_title'],
       )!,
       provider: $ConversationsTable.$converterprovidern.fromSql(
         attachedDatabase.typeMapping.read(
@@ -1681,6 +1707,9 @@ class $ConversationsTable extends Conversations
 class ConversationRow extends DataClass implements Insertable<ConversationRow> {
   final String id;
   final String title;
+
+  /// Titre et texte pour la recherche, voir `foldText`.
+  final String searchTitle;
   final AiProviderType? provider;
   final String? model;
   final bool pinned;
@@ -1690,6 +1719,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
   const ConversationRow({
     required this.id,
     required this.title,
+    required this.searchTitle,
     this.provider,
     this.model,
     required this.pinned,
@@ -1702,6 +1732,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
+    map['search_title'] = Variable<String>(searchTitle);
     if (!nullToAbsent || provider != null) {
       map['provider'] = Variable<String>(
         $ConversationsTable.$converterprovidern.toSql(provider),
@@ -1729,6 +1760,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     return ConversationsCompanion(
       id: Value(id),
       title: Value(title),
+      searchTitle: Value(searchTitle),
       provider: provider == null && nullToAbsent
           ? const Value.absent()
           : Value(provider),
@@ -1750,6 +1782,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     return ConversationRow(
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
+      searchTitle: serializer.fromJson<String>(json['searchTitle']),
       provider: $ConversationsTable.$converterprovidern.fromJson(
         serializer.fromJson<String?>(json['provider']),
       ),
@@ -1766,6 +1799,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
+      'searchTitle': serializer.toJson<String>(searchTitle),
       'provider': serializer.toJson<String?>(
         $ConversationsTable.$converterprovidern.toJson(provider),
       ),
@@ -1780,6 +1814,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
   ConversationRow copyWith({
     String? id,
     String? title,
+    String? searchTitle,
     Value<AiProviderType?> provider = const Value.absent(),
     Value<String?> model = const Value.absent(),
     bool? pinned,
@@ -1789,6 +1824,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
   }) => ConversationRow(
     id: id ?? this.id,
     title: title ?? this.title,
+    searchTitle: searchTitle ?? this.searchTitle,
     provider: provider.present ? provider.value : this.provider,
     model: model.present ? model.value : this.model,
     pinned: pinned ?? this.pinned,
@@ -1800,6 +1836,9 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     return ConversationRow(
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
+      searchTitle: data.searchTitle.present
+          ? data.searchTitle.value
+          : this.searchTitle,
       provider: data.provider.present ? data.provider.value : this.provider,
       model: data.model.present ? data.model.value : this.model,
       pinned: data.pinned.present ? data.pinned.value : this.pinned,
@@ -1814,6 +1853,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     return (StringBuffer('ConversationRow(')
           ..write('id: $id, ')
           ..write('title: $title, ')
+          ..write('searchTitle: $searchTitle, ')
           ..write('provider: $provider, ')
           ..write('model: $model, ')
           ..write('pinned: $pinned, ')
@@ -1828,6 +1868,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
   int get hashCode => Object.hash(
     id,
     title,
+    searchTitle,
     provider,
     model,
     pinned,
@@ -1841,6 +1882,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       (other is ConversationRow &&
           other.id == this.id &&
           other.title == this.title &&
+          other.searchTitle == this.searchTitle &&
           other.provider == this.provider &&
           other.model == this.model &&
           other.pinned == this.pinned &&
@@ -1852,6 +1894,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
 class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
   final Value<String> id;
   final Value<String> title;
+  final Value<String> searchTitle;
   final Value<AiProviderType?> provider;
   final Value<String?> model;
   final Value<bool> pinned;
@@ -1862,6 +1905,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
   const ConversationsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
+    this.searchTitle = const Value.absent(),
     this.provider = const Value.absent(),
     this.model = const Value.absent(),
     this.pinned = const Value.absent(),
@@ -1873,6 +1917,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
   ConversationsCompanion.insert({
     required String id,
     required String title,
+    this.searchTitle = const Value.absent(),
     this.provider = const Value.absent(),
     this.model = const Value.absent(),
     required bool pinned,
@@ -1889,6 +1934,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
   static Insertable<ConversationRow> custom({
     Expression<String>? id,
     Expression<String>? title,
+    Expression<String>? searchTitle,
     Expression<String>? provider,
     Expression<String>? model,
     Expression<bool>? pinned,
@@ -1900,6 +1946,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (title != null) 'title': title,
+      if (searchTitle != null) 'search_title': searchTitle,
       if (provider != null) 'provider': provider,
       if (model != null) 'model': model,
       if (pinned != null) 'pinned': pinned,
@@ -1913,6 +1960,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
   ConversationsCompanion copyWith({
     Value<String>? id,
     Value<String>? title,
+    Value<String>? searchTitle,
     Value<AiProviderType?>? provider,
     Value<String?>? model,
     Value<bool>? pinned,
@@ -1924,6 +1972,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     return ConversationsCompanion(
       id: id ?? this.id,
       title: title ?? this.title,
+      searchTitle: searchTitle ?? this.searchTitle,
       provider: provider ?? this.provider,
       model: model ?? this.model,
       pinned: pinned ?? this.pinned,
@@ -1942,6 +1991,9 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
+    }
+    if (searchTitle.present) {
+      map['search_title'] = Variable<String>(searchTitle.value);
     }
     if (provider.present) {
       map['provider'] = Variable<String>(
@@ -1978,6 +2030,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     return (StringBuffer('ConversationsCompanion(')
           ..write('id: $id, ')
           ..write('title: $title, ')
+          ..write('searchTitle: $searchTitle, ')
           ..write('provider: $provider, ')
           ..write('model: $model, ')
           ..write('pinned: $pinned, ')
@@ -2280,6 +2333,33 @@ class $MessagesTable extends Messages
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   ).withConverter<Map<String, Object?>>($MessagesTable.$convertercontent);
+  static const VerificationMeta _searchTextMeta = const VerificationMeta(
+    'searchText',
+  );
+  @override
+  late final GeneratedColumn<String> searchText = GeneratedColumn<String>(
+    'search_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _pendingMeta = const VerificationMeta(
+    'pending',
+  );
+  @override
+  late final GeneratedColumn<bool> pending = GeneratedColumn<bool>(
+    'pending',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
       GeneratedColumn<int>(
@@ -2296,6 +2376,8 @@ class $MessagesTable extends Messages
     role,
     status,
     content,
+    searchText,
+    pending,
     createdAt,
   ];
   @override
@@ -2325,6 +2407,18 @@ class $MessagesTable extends Messages
       );
     } else if (isInserting) {
       context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('search_text')) {
+      context.handle(
+        _searchTextMeta,
+        searchText.isAcceptableOrUnknown(data['search_text']!, _searchTextMeta),
+      );
+    }
+    if (data.containsKey('pending')) {
+      context.handle(
+        _pendingMeta,
+        pending.isAcceptableOrUnknown(data['pending']!, _pendingMeta),
+      );
     }
     return context;
   }
@@ -2361,6 +2455,14 @@ class $MessagesTable extends Messages
           data['${effectivePrefix}content'],
         )!,
       ),
+      searchText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}search_text'],
+      )!,
+      pending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending'],
+      )!,
       createdAt: $MessagesTable.$convertercreatedAt.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
@@ -2393,6 +2495,10 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
 
   /// Texte, appels d'outils et résultats, dans un JSON versionné.
   final Map<String, Object?> content;
+  final String searchText;
+
+  /// Coupé si l'app s'arrête, voir `Message.isPending`.
+  final bool pending;
   final DateTime createdAt;
   const MessageRow({
     required this.id,
@@ -2400,6 +2506,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     required this.role,
     required this.status,
     required this.content,
+    required this.searchText,
+    required this.pending,
     required this.createdAt,
   });
   @override
@@ -2420,6 +2528,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
         $MessagesTable.$convertercontent.toSql(content),
       );
     }
+    map['search_text'] = Variable<String>(searchText);
+    map['pending'] = Variable<bool>(pending);
     {
       map['created_at'] = Variable<int>(
         $MessagesTable.$convertercreatedAt.toSql(createdAt),
@@ -2435,6 +2545,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       role: Value(role),
       status: Value(status),
       content: Value(content),
+      searchText: Value(searchText),
+      pending: Value(pending),
       createdAt: Value(createdAt),
     );
   }
@@ -2454,6 +2566,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
         serializer.fromJson<String>(json['status']),
       ),
       content: serializer.fromJson<Map<String, Object?>>(json['content']),
+      searchText: serializer.fromJson<String>(json['searchText']),
+      pending: serializer.fromJson<bool>(json['pending']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2470,6 +2584,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
         $MessagesTable.$converterstatus.toJson(status),
       ),
       'content': serializer.toJson<Map<String, Object?>>(content),
+      'searchText': serializer.toJson<String>(searchText),
+      'pending': serializer.toJson<bool>(pending),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2480,6 +2596,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     MessageRole? role,
     MessageStatus? status,
     Map<String, Object?>? content,
+    String? searchText,
+    bool? pending,
     DateTime? createdAt,
   }) => MessageRow(
     id: id ?? this.id,
@@ -2487,6 +2605,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     role: role ?? this.role,
     status: status ?? this.status,
     content: content ?? this.content,
+    searchText: searchText ?? this.searchText,
+    pending: pending ?? this.pending,
     createdAt: createdAt ?? this.createdAt,
   );
   MessageRow copyWithCompanion(MessagesCompanion data) {
@@ -2498,6 +2618,10 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       role: data.role.present ? data.role.value : this.role,
       status: data.status.present ? data.status.value : this.status,
       content: data.content.present ? data.content.value : this.content,
+      searchText: data.searchText.present
+          ? data.searchText.value
+          : this.searchText,
+      pending: data.pending.present ? data.pending.value : this.pending,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2510,14 +2634,24 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           ..write('role: $role, ')
           ..write('status: $status, ')
           ..write('content: $content, ')
+          ..write('searchText: $searchText, ')
+          ..write('pending: $pending, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, conversationId, role, status, content, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    conversationId,
+    role,
+    status,
+    content,
+    searchText,
+    pending,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2527,6 +2661,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           other.role == this.role &&
           other.status == this.status &&
           other.content == this.content &&
+          other.searchText == this.searchText &&
+          other.pending == this.pending &&
           other.createdAt == this.createdAt);
 }
 
@@ -2536,6 +2672,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
   final Value<MessageRole> role;
   final Value<MessageStatus> status;
   final Value<Map<String, Object?>> content;
+  final Value<String> searchText;
+  final Value<bool> pending;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const MessagesCompanion({
@@ -2544,6 +2682,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     this.role = const Value.absent(),
     this.status = const Value.absent(),
     this.content = const Value.absent(),
+    this.searchText = const Value.absent(),
+    this.pending = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2553,6 +2693,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     required MessageRole role,
     required MessageStatus status,
     required Map<String, Object?> content,
+    this.searchText = const Value.absent(),
+    this.pending = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2567,6 +2709,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     Expression<String>? role,
     Expression<String>? status,
     Expression<String>? content,
+    Expression<String>? searchText,
+    Expression<bool>? pending,
     Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -2576,6 +2720,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
       if (role != null) 'role': role,
       if (status != null) 'status': status,
       if (content != null) 'content': content,
+      if (searchText != null) 'search_text': searchText,
+      if (pending != null) 'pending': pending,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2587,6 +2733,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     Value<MessageRole>? role,
     Value<MessageStatus>? status,
     Value<Map<String, Object?>>? content,
+    Value<String>? searchText,
+    Value<bool>? pending,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -2596,6 +2744,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
       role: role ?? this.role,
       status: status ?? this.status,
       content: content ?? this.content,
+      searchText: searchText ?? this.searchText,
+      pending: pending ?? this.pending,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2625,6 +2775,12 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
         $MessagesTable.$convertercontent.toSql(content.value),
       );
     }
+    if (searchText.present) {
+      map['search_text'] = Variable<String>(searchText.value);
+    }
+    if (pending.present) {
+      map['pending'] = Variable<bool>(pending.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(
         $MessagesTable.$convertercreatedAt.toSql(createdAt.value),
@@ -2644,6 +2800,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
           ..write('role: $role, ')
           ..write('status: $status, ')
           ..write('content: $content, ')
+          ..write('searchText: $searchText, ')
+          ..write('pending: $pending, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3181,6 +3339,35 @@ class $ActionLogTable extends ActionLog
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<ToolProblem?, String> problem =
+      GeneratedColumn<String>(
+        'problem',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ToolProblem?>($ActionLogTable.$converterproblemn);
+  @override
+  late final GeneratedColumnWithTypeConverter<ActionApproval?, String>
+  approval = GeneratedColumn<String>(
+    'approval',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<ActionApproval?>($ActionLogTable.$converterapprovaln);
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<String> conversationId = GeneratedColumn<String>(
+    'conversation_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
   late final GeneratedColumnWithTypeConverter<DateTime, int> startedAt =
       GeneratedColumn<int>(
         'started_at',
@@ -3210,6 +3397,9 @@ class $ActionLogTable extends ActionLog
     origin,
     state,
     result,
+    problem,
+    approval,
+    conversationId,
     startedAt,
     durationMs,
   ];
@@ -3258,6 +3448,15 @@ class $ActionLogTable extends ActionLog
       context.handle(
         _resultMeta,
         result.isAcceptableOrUnknown(data['result']!, _resultMeta),
+      );
+    }
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
       );
     }
     if (data.containsKey('duration_ms')) {
@@ -3313,6 +3512,22 @@ class $ActionLogTable extends ActionLog
         DriftSqlType.string,
         data['${effectivePrefix}result'],
       ),
+      problem: $ActionLogTable.$converterproblemn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}problem'],
+        ),
+      ),
+      approval: $ActionLogTable.$converterapprovaln.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}approval'],
+        ),
+      ),
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conversation_id'],
+      ),
       startedAt: $ActionLogTable.$converterstartedAt.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
@@ -3337,6 +3552,14 @@ class $ActionLogTable extends ActionLog
       const EnumNameConverter<ActionOrigin>(ActionOrigin.values);
   static JsonTypeConverter2<ToolCallState, String, String> $converterstate =
       const EnumNameConverter<ToolCallState>(ToolCallState.values);
+  static JsonTypeConverter2<ToolProblem, String, String> $converterproblem =
+      const EnumNameConverter<ToolProblem>(ToolProblem.values);
+  static JsonTypeConverter2<ToolProblem?, String?, String?> $converterproblemn =
+      JsonTypeConverter2.asNullable($converterproblem);
+  static JsonTypeConverter2<ActionApproval, String, String> $converterapproval =
+      const EnumNameConverter<ActionApproval>(ActionApproval.values);
+  static JsonTypeConverter2<ActionApproval?, String?, String?>
+  $converterapprovaln = JsonTypeConverter2.asNullable($converterapproval);
   static TypeConverter<DateTime, int> $converterstartedAt =
       const TimeConverter();
 }
@@ -3350,6 +3573,11 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
   final ActionOrigin origin;
   final ToolCallState state;
   final String? result;
+  final ToolProblem? problem;
+  final ActionApproval? approval;
+
+  /// Sans lien vers `conversations`, pour la même raison.
+  final String? conversationId;
   final DateTime startedAt;
   final int? durationMs;
   const ActionLogRow({
@@ -3361,6 +3589,9 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
     required this.origin,
     required this.state,
     this.result,
+    this.problem,
+    this.approval,
+    this.conversationId,
     required this.startedAt,
     this.durationMs,
   });
@@ -3389,6 +3620,19 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
     if (!nullToAbsent || result != null) {
       map['result'] = Variable<String>(result);
     }
+    if (!nullToAbsent || problem != null) {
+      map['problem'] = Variable<String>(
+        $ActionLogTable.$converterproblemn.toSql(problem),
+      );
+    }
+    if (!nullToAbsent || approval != null) {
+      map['approval'] = Variable<String>(
+        $ActionLogTable.$converterapprovaln.toSql(approval),
+      );
+    }
+    if (!nullToAbsent || conversationId != null) {
+      map['conversation_id'] = Variable<String>(conversationId);
+    }
     {
       map['started_at'] = Variable<int>(
         $ActionLogTable.$converterstartedAt.toSql(startedAt),
@@ -3412,6 +3656,15 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
       result: result == null && nullToAbsent
           ? const Value.absent()
           : Value(result),
+      problem: problem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(problem),
+      approval: approval == null && nullToAbsent
+          ? const Value.absent()
+          : Value(approval),
+      conversationId: conversationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(conversationId),
       startedAt: Value(startedAt),
       durationMs: durationMs == null && nullToAbsent
           ? const Value.absent()
@@ -3437,6 +3690,13 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
         serializer.fromJson<String>(json['state']),
       ),
       result: serializer.fromJson<String?>(json['result']),
+      problem: $ActionLogTable.$converterproblemn.fromJson(
+        serializer.fromJson<String?>(json['problem']),
+      ),
+      approval: $ActionLogTable.$converterapprovaln.fromJson(
+        serializer.fromJson<String?>(json['approval']),
+      ),
+      conversationId: serializer.fromJson<String?>(json['conversationId']),
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
       durationMs: serializer.fromJson<int?>(json['durationMs']),
     );
@@ -3457,6 +3717,13 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
         $ActionLogTable.$converterstate.toJson(state),
       ),
       'result': serializer.toJson<String?>(result),
+      'problem': serializer.toJson<String?>(
+        $ActionLogTable.$converterproblemn.toJson(problem),
+      ),
+      'approval': serializer.toJson<String?>(
+        $ActionLogTable.$converterapprovaln.toJson(approval),
+      ),
+      'conversationId': serializer.toJson<String?>(conversationId),
       'startedAt': serializer.toJson<DateTime>(startedAt),
       'durationMs': serializer.toJson<int?>(durationMs),
     };
@@ -3471,6 +3738,9 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
     ActionOrigin? origin,
     ToolCallState? state,
     Value<String?> result = const Value.absent(),
+    Value<ToolProblem?> problem = const Value.absent(),
+    Value<ActionApproval?> approval = const Value.absent(),
+    Value<String?> conversationId = const Value.absent(),
     DateTime? startedAt,
     Value<int?> durationMs = const Value.absent(),
   }) => ActionLogRow(
@@ -3482,6 +3752,11 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
     origin: origin ?? this.origin,
     state: state ?? this.state,
     result: result.present ? result.value : this.result,
+    problem: problem.present ? problem.value : this.problem,
+    approval: approval.present ? approval.value : this.approval,
+    conversationId: conversationId.present
+        ? conversationId.value
+        : this.conversationId,
     startedAt: startedAt ?? this.startedAt,
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
   );
@@ -3497,6 +3772,11 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
       origin: data.origin.present ? data.origin.value : this.origin,
       state: data.state.present ? data.state.value : this.state,
       result: data.result.present ? data.result.value : this.result,
+      problem: data.problem.present ? data.problem.value : this.problem,
+      approval: data.approval.present ? data.approval.value : this.approval,
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       durationMs: data.durationMs.present
           ? data.durationMs.value
@@ -3515,6 +3795,9 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
           ..write('origin: $origin, ')
           ..write('state: $state, ')
           ..write('result: $result, ')
+          ..write('problem: $problem, ')
+          ..write('approval: $approval, ')
+          ..write('conversationId: $conversationId, ')
           ..write('startedAt: $startedAt, ')
           ..write('durationMs: $durationMs')
           ..write(')'))
@@ -3531,6 +3814,9 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
     origin,
     state,
     result,
+    problem,
+    approval,
+    conversationId,
     startedAt,
     durationMs,
   );
@@ -3546,6 +3832,9 @@ class ActionLogRow extends DataClass implements Insertable<ActionLogRow> {
           other.origin == this.origin &&
           other.state == this.state &&
           other.result == this.result &&
+          other.problem == this.problem &&
+          other.approval == this.approval &&
+          other.conversationId == this.conversationId &&
           other.startedAt == this.startedAt &&
           other.durationMs == this.durationMs);
 }
@@ -3559,6 +3848,9 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
   final Value<ActionOrigin> origin;
   final Value<ToolCallState> state;
   final Value<String?> result;
+  final Value<ToolProblem?> problem;
+  final Value<ActionApproval?> approval;
+  final Value<String?> conversationId;
   final Value<DateTime> startedAt;
   final Value<int?> durationMs;
   final Value<int> rowid;
@@ -3571,6 +3863,9 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
     this.origin = const Value.absent(),
     this.state = const Value.absent(),
     this.result = const Value.absent(),
+    this.problem = const Value.absent(),
+    this.approval = const Value.absent(),
+    this.conversationId = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.durationMs = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3584,6 +3879,9 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
     required ActionOrigin origin,
     required ToolCallState state,
     this.result = const Value.absent(),
+    this.problem = const Value.absent(),
+    this.approval = const Value.absent(),
+    this.conversationId = const Value.absent(),
     required DateTime startedAt,
     this.durationMs = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3604,6 +3902,9 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
     Expression<String>? origin,
     Expression<String>? state,
     Expression<String>? result,
+    Expression<String>? problem,
+    Expression<String>? approval,
+    Expression<String>? conversationId,
     Expression<int>? startedAt,
     Expression<int>? durationMs,
     Expression<int>? rowid,
@@ -3617,6 +3918,9 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
       if (origin != null) 'origin': origin,
       if (state != null) 'state': state,
       if (result != null) 'result': result,
+      if (problem != null) 'problem': problem,
+      if (approval != null) 'approval': approval,
+      if (conversationId != null) 'conversation_id': conversationId,
       if (startedAt != null) 'started_at': startedAt,
       if (durationMs != null) 'duration_ms': durationMs,
       if (rowid != null) 'rowid': rowid,
@@ -3632,6 +3936,9 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
     Value<ActionOrigin>? origin,
     Value<ToolCallState>? state,
     Value<String?>? result,
+    Value<ToolProblem?>? problem,
+    Value<ActionApproval?>? approval,
+    Value<String?>? conversationId,
     Value<DateTime>? startedAt,
     Value<int?>? durationMs,
     Value<int>? rowid,
@@ -3645,6 +3952,9 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
       origin: origin ?? this.origin,
       state: state ?? this.state,
       result: result ?? this.result,
+      problem: problem ?? this.problem,
+      approval: approval ?? this.approval,
+      conversationId: conversationId ?? this.conversationId,
       startedAt: startedAt ?? this.startedAt,
       durationMs: durationMs ?? this.durationMs,
       rowid: rowid ?? this.rowid,
@@ -3684,6 +3994,19 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
     if (result.present) {
       map['result'] = Variable<String>(result.value);
     }
+    if (problem.present) {
+      map['problem'] = Variable<String>(
+        $ActionLogTable.$converterproblemn.toSql(problem.value),
+      );
+    }
+    if (approval.present) {
+      map['approval'] = Variable<String>(
+        $ActionLogTable.$converterapprovaln.toSql(approval.value),
+      );
+    }
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<String>(conversationId.value);
+    }
     if (startedAt.present) {
       map['started_at'] = Variable<int>(
         $ActionLogTable.$converterstartedAt.toSql(startedAt.value),
@@ -3709,6 +4032,9 @@ class ActionLogCompanion extends UpdateCompanion<ActionLogRow> {
           ..write('origin: $origin, ')
           ..write('state: $state, ')
           ..write('result: $result, ')
+          ..write('problem: $problem, ')
+          ..write('approval: $approval, ')
+          ..write('conversationId: $conversationId, ')
           ..write('startedAt: $startedAt, ')
           ..write('durationMs: $durationMs, ')
           ..write('rowid: $rowid')
@@ -3951,9 +4277,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'messages_conversation',
     'CREATE INDEX messages_conversation ON messages (conversation_id, created_at)',
   );
+  late final Index messagesPending = Index(
+    'messages_pending',
+    'CREATE INDEX messages_pending ON messages (pending)',
+  );
   late final Index actionLogStarted = Index(
     'action_log_started',
     'CREATE INDEX action_log_started ON action_log (started_at)',
+  );
+  late final Index actionLogTool = Index(
+    'action_log_tool',
+    'CREATE INDEX action_log_tool ON action_log (server_id, tool_name)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3973,7 +4307,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     conversationsTitle,
     conversationsUpdated,
     messagesConversation,
+    messagesPending,
     actionLogStarted,
+    actionLogTool,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5487,6 +5823,7 @@ typedef $$ConversationsTableCreateCompanionBuilder =
     ConversationsCompanion Function({
       required String id,
       required String title,
+      Value<String> searchTitle,
       Value<AiProviderType?> provider,
       Value<String?> model,
       required bool pinned,
@@ -5499,6 +5836,7 @@ typedef $$ConversationsTableUpdateCompanionBuilder =
     ConversationsCompanion Function({
       Value<String> id,
       Value<String> title,
+      Value<String> searchTitle,
       Value<AiProviderType?> provider,
       Value<String?> model,
       Value<bool> pinned,
@@ -5576,6 +5914,11 @@ class $$ConversationsTableFilterComposer
 
   ColumnFilters<String> get title => $composableBuilder(
     column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get searchTitle => $composableBuilder(
+    column: $table.searchTitle,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5682,6 +6025,11 @@ class $$ConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get searchTitle => $composableBuilder(
+    column: $table.searchTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get provider => $composableBuilder(
     column: $table.provider,
     builder: (column) => ColumnOrderings(column),
@@ -5727,6 +6075,11 @@ class $$ConversationsTableAnnotationComposer
 
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get searchTitle => $composableBuilder(
+    column: $table.searchTitle,
+    builder: (column) => column,
+  );
 
   GeneratedColumnWithTypeConverter<AiProviderType?, String> get provider =>
       $composableBuilder(column: $table.provider, builder: (column) => column);
@@ -5831,6 +6184,7 @@ class $$ConversationsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
+                Value<String> searchTitle = const Value.absent(),
                 Value<AiProviderType?> provider = const Value.absent(),
                 Value<String?> model = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
@@ -5841,6 +6195,7 @@ class $$ConversationsTableTableManager
               }) => ConversationsCompanion(
                 id: id,
                 title: title,
+                searchTitle: searchTitle,
                 provider: provider,
                 model: model,
                 pinned: pinned,
@@ -5853,6 +6208,7 @@ class $$ConversationsTableTableManager
               ({
                 required String id,
                 required String title,
+                Value<String> searchTitle = const Value.absent(),
                 Value<AiProviderType?> provider = const Value.absent(),
                 Value<String?> model = const Value.absent(),
                 required bool pinned,
@@ -5863,6 +6219,7 @@ class $$ConversationsTableTableManager
               }) => ConversationsCompanion.insert(
                 id: id,
                 title: title,
+                searchTitle: searchTitle,
                 provider: provider,
                 model: model,
                 pinned: pinned,
@@ -6320,6 +6677,8 @@ typedef $$MessagesTableCreateCompanionBuilder = MessagesCompanion Function({
   required MessageRole role,
   required MessageStatus status,
   required Map<String, Object?> content,
+  Value<String> searchText,
+  Value<bool> pending,
   required DateTime createdAt,
   Value<int> rowid,
 });
@@ -6329,6 +6688,8 @@ typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
   Value<MessageRole> role,
   Value<MessageStatus> status,
   Value<Map<String, Object?>> content,
+  Value<String> searchText,
+  Value<bool> pending,
   Value<DateTime> createdAt,
   Value<int> rowid,
 });
@@ -6392,6 +6753,16 @@ class $$MessagesTableFilterComposer
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
+  ColumnFilters<String> get searchText => $composableBuilder(
+    column: $table.searchText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
       $composableBuilder(
         column: $table.createdAt,
@@ -6451,6 +6822,16 @@ class $$MessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get searchText => $composableBuilder(
+    column: $table.searchText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6500,6 +6881,14 @@ class $$MessagesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Map<String, Object?>, String> get content =>
       $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get searchText => $composableBuilder(
+    column: $table.searchText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pending =>
+      $composableBuilder(column: $table.pending, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -6561,6 +6950,8 @@ class $$MessagesTableTableManager
                 Value<MessageRole> role = const Value.absent(),
                 Value<MessageStatus> status = const Value.absent(),
                 Value<Map<String, Object?>> content = const Value.absent(),
+                Value<String> searchText = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion(
@@ -6569,6 +6960,8 @@ class $$MessagesTableTableManager
                 role: role,
                 status: status,
                 content: content,
+                searchText: searchText,
+                pending: pending,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -6579,6 +6972,8 @@ class $$MessagesTableTableManager
                 required MessageRole role,
                 required MessageStatus status,
                 required Map<String, Object?> content,
+                Value<String> searchText = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion.insert(
@@ -6587,6 +6982,8 @@ class $$MessagesTableTableManager
                 role: role,
                 status: status,
                 content: content,
+                searchText: searchText,
+                pending: pending,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -7002,6 +7399,9 @@ typedef $$ActionLogTableCreateCompanionBuilder = ActionLogCompanion Function({
   required ActionOrigin origin,
   required ToolCallState state,
   Value<String?> result,
+  Value<ToolProblem?> problem,
+  Value<ActionApproval?> approval,
+  Value<String?> conversationId,
   required DateTime startedAt,
   Value<int?> durationMs,
   Value<int> rowid,
@@ -7015,6 +7415,9 @@ typedef $$ActionLogTableUpdateCompanionBuilder = ActionLogCompanion Function({
   Value<ActionOrigin> origin,
   Value<ToolCallState> state,
   Value<String?> result,
+  Value<ToolProblem?> problem,
+  Value<ActionApproval?> approval,
+  Value<String?> conversationId,
   Value<DateTime> startedAt,
   Value<int?> durationMs,
   Value<int> rowid,
@@ -7073,6 +7476,23 @@ class $$ActionLogTableFilterComposer
 
   ColumnFilters<String> get result => $composableBuilder(
     column: $table.result,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ToolProblem?, ToolProblem, String>
+  get problem => $composableBuilder(
+    column: $table.problem,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ActionApproval?, ActionApproval, String>
+  get approval => $composableBuilder(
+    column: $table.approval,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7137,6 +7557,21 @@ class $$ActionLogTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get problem => $composableBuilder(
+    column: $table.problem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get approval => $composableBuilder(
+    column: $table.approval,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
@@ -7183,6 +7618,17 @@ class $$ActionLogTableAnnotationComposer
 
   GeneratedColumn<String> get result =>
       $composableBuilder(column: $table.result, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ToolProblem?, String> get problem =>
+      $composableBuilder(column: $table.problem, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ActionApproval?, String> get approval =>
+      $composableBuilder(column: $table.approval, builder: (column) => column);
+
+  GeneratedColumn<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => column,
+  );
 
   GeneratedColumnWithTypeConverter<DateTime, int> get startedAt =>
       $composableBuilder(column: $table.startedAt, builder: (column) => column);
@@ -7232,6 +7678,9 @@ class $$ActionLogTableTableManager
                 Value<ActionOrigin> origin = const Value.absent(),
                 Value<ToolCallState> state = const Value.absent(),
                 Value<String?> result = const Value.absent(),
+                Value<ToolProblem?> problem = const Value.absent(),
+                Value<ActionApproval?> approval = const Value.absent(),
+                Value<String?> conversationId = const Value.absent(),
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7244,6 +7693,9 @@ class $$ActionLogTableTableManager
                 origin: origin,
                 state: state,
                 result: result,
+                problem: problem,
+                approval: approval,
+                conversationId: conversationId,
                 startedAt: startedAt,
                 durationMs: durationMs,
                 rowid: rowid,
@@ -7258,6 +7710,9 @@ class $$ActionLogTableTableManager
                 required ActionOrigin origin,
                 required ToolCallState state,
                 Value<String?> result = const Value.absent(),
+                Value<ToolProblem?> problem = const Value.absent(),
+                Value<ActionApproval?> approval = const Value.absent(),
+                Value<String?> conversationId = const Value.absent(),
                 required DateTime startedAt,
                 Value<int?> durationMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7270,6 +7725,9 @@ class $$ActionLogTableTableManager
                 origin: origin,
                 state: state,
                 result: result,
+                problem: problem,
+                approval: approval,
+                conversationId: conversationId,
                 startedAt: startedAt,
                 durationMs: durationMs,
                 rowid: rowid,

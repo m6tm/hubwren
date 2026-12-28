@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,7 +24,10 @@ class _ServerLifecycleState extends ConsumerState<ServerLifecycle> {
     super.initState();
     ref.read(serverManagerProvider);
     _listener = AppLifecycleListener(
-      onPause: () => ref.read(serverManagerProvider).pause(),
+      onPause: () {
+        ref.read(serverManagerProvider).pause();
+        unawaited(ref.read(chatEngineProvider).flush());
+      },
       onResume: () => ref.read(serverManagerProvider).resume(),
     );
   }

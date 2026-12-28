@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:hubwren/app/di/domain_providers.dart';
 import 'package:hubwren/core/domain/connectivity.dart';
+import 'package:hubwren/core/domain/fold_text.dart';
 import 'package:hubwren/core/domain/secret.dart';
 import 'package:hubwren/core/domain/secret_store.dart';
 import 'package:hubwren/core/errors/result.dart';
@@ -29,8 +30,8 @@ class Fakes {
   final servers = FakeServerRepository();
   late final aiProviders = FakeAiProviderRepository()..secrets = secrets;
   final llm = FakeLlmProvider();
-  final conversations = FakeConversationRepository();
   final messages = FakeMessageRepository();
+  late final conversations = FakeConversationRepository()..messages = messages;
   final toolRules = FakeToolRuleRepository();
   final actionLog = FakeActionLogRepository();
   final connectivity = FakeConnectivity();
@@ -77,6 +78,15 @@ class FakeSettingsRepository with CanFail implements SettingsRepository {
   @override
   Future<Result<void>> writeLanguage(String? code) =>
       attempt(() => language = code);
+
+  int? retentionDays;
+
+  @override
+  Future<Result<int?>> readLogRetentionDays() => attempt(() => retentionDays);
+
+  @override
+  Future<Result<void>> writeLogRetentionDays(int? days) =>
+      attempt(() => retentionDays = days);
 }
 
 class FakeSecretStore with CanFail implements SecretStore {
@@ -110,7 +120,7 @@ class FakeTable<K, V> with CanFail {
   final Map<K, V> rows = {};
   final _changes = StreamController<void>.broadcast();
 
-  Stream<List<V>> watch(List<V> Function(Iterable<V> all) select) =>
+  Stream<T> select<T>(T Function(Iterable<V> all) select) =>
       Stream.multi((listener) {
         void emit() => listener.add(select(rows.values));
         emit();
@@ -132,7 +142,7 @@ class FakeTable<K, V> with CanFail {
 class FakeServerRepository extends FakeTable<String, McpServer>
     implements ServerRepository {
   @override
-  Stream<List<McpServer>> watchAll() => watch(
+  Stream<List<McpServer>> watchAll() => select(
     (all) => all.toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
   );
@@ -182,7 +192,7 @@ class FakeAiProviderRepository
     extends FakeTable<AiProviderType, AiProviderConfig>
     implements AiProviderRepository {
   @override
-  Stream<List<AiProviderConfig>> watchAll() => watch((all) => all.toList());
+  Stream<List<AiProviderConfig>> watchAll() => select((all) => all.toList());
 
   @override
   Future<Result<void>> save(AiProviderConfig config) =>
@@ -219,18 +229,39 @@ class FakeAiProviderRepository
 
 class FakeConversationRepository extends FakeTable<String, Conversation>
     implements ConversationRepository {
+  /// Pour les extraits et les suppressions en cascade.
+  FakeMessageRepository? messages;
+
   @override
-  Stream<List<Conversation>> watchAll({String search = ''}) => watch(
-    (all) =>
-        all
-            .where((c) => c.title.toLowerCase().contains(search.toLowerCase()))
-            .toList()
-          ..sort(
-            (a, b) => a.pinned != b.pinned
-                ? (a.pinned ? -1 : 1)
-                : b.updatedAt.compareTo(a.updatedAt),
-          ),
+  Stream<List<ConversationSummary>> watchAll({
+    String search = '',
+    int? limit,
+  }) => select(
+    (all) => [
+      for (final c
+          in (all
+                  .where((c) => foldText(c.title).contains(foldText(search)))
+                  .toList()
+                ..sort(
+                  (a, b) => a.pinned != b.pinned
+                      ? (a.pinned ? -1 : 1)
+                      : b.updatedAt.compareTo(a.updatedAt),
+                ))
+              .take(limit ?? 1 << 30))
+        ConversationSummary(
+          c,
+          excerpt:
+              messages?.rows.values
+                  .where((m) => m.conversationId == c.id)
+                  .lastOrNull
+                  ?.text ??
+              '',
+        ),
+    ],
   );
+
+  @override
+  Stream<Conversation?> watch(String id) => select((_) => rows[id]);
 
   @override
   Future<Result<Conversation?>> find(String id) => attempt(() => rows[id]);
@@ -240,18 +271,49 @@ class FakeConversationRepository extends FakeTable<String, Conversation>
       put(conversation.id, conversation);
 
   @override
-  Future<Result<void>> delete(String id) => remove(id);
+  Future<Result<void>> update(
+    String id,
+    Conversation Function(Conversation conversation) change,
+  ) async => switch (rows[id]) {
+    final found? => put(id, change(found)),
+    null => const Ok(null),
+  };
+
+  @override
+  Future<Result<void>> delete(String id) {
+    messages?.rows.removeWhere((_, m) => m.conversationId == id);
+    return remove(id);
+  }
+
+  @override
+  Future<Result<void>> deleteIfBlank(String id) async {
+    final found = rows[id];
+    final used =
+        messages?.rows.values.any((m) => m.conversationId == id) ?? false;
+    return found == null || used || found.title != '' || found.draft != ''
+        ? const Ok(null)
+        : remove(id);
+  }
 }
 
 class FakeMessageRepository extends FakeTable<String, Message>
     implements MessageRepository {
+  int recovered = 0;
+
   static List<Message> _of(Iterable<Message> all, String conversationId) =>
       all.where((m) => m.conversationId == conversationId).toList()
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
   @override
-  Stream<List<Message>> watchConversation(String conversationId) =>
-      watch((all) => _of(all, conversationId));
+  Stream<List<Message>> watchConversation(
+    String conversationId, {
+    int? limit,
+  }) => select((all) {
+    final found = _of(all, conversationId);
+    return limit == null || found.length <= limit
+        ? found
+        : found.sublist(found.length - limit);
+  });
 
   @override
   Future<Result<List<Message>>> readConversation(String conversationId) =>
@@ -261,13 +323,25 @@ class FakeMessageRepository extends FakeTable<String, Message>
   Future<Result<void>> save(Message message) => put(message.id, message);
 
   @override
+  Future<Result<void>> saveAll(List<Message> messages) async {
+    for (final message in messages) {
+      final result = await save(message);
+      if (result is Err) return result;
+    }
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> recover() => attempt(() => recovered++);
+
+  @override
   Future<Result<void>> delete(String id) => remove(id);
 }
 
 class FakeToolRuleRepository extends FakeTable<(String, String), ToolRule>
     implements ToolRuleRepository {
   @override
-  Stream<List<ToolRule>> watchAll() => watch((all) => all.toList());
+  Stream<List<ToolRule>> watchAll() => select((all) => all.toList());
 
   @override
   Future<Result<ToolRule?>> find(String serverId, String toolName) =>
@@ -285,17 +359,49 @@ class FakeToolRuleRepository extends FakeTable<(String, String), ToolRule>
 class FakeActionLogRepository extends FakeTable<String, ActionLogEntry>
     implements ActionLogRepository {
   @override
-  Stream<List<ActionLogEntry>> watchRecent({int limit = 100}) => watch(
-    (all) => (all.toList()..sort((a, b) => b.startedAt.compareTo(a.startedAt)))
-        .take(limit)
-        .toList(),
+  Stream<List<ActionLogEntry>> watch({
+    ActionLogFilter filter = const ActionLogFilter(),
+    int limit = 100,
+  }) => select(
+    (all) =>
+        (all
+                .where(
+                  (e) =>
+                      e.toolName.contains(filter.tool) &&
+                      (filter.serverId ?? e.serverId) == e.serverId &&
+                      (filter.states.isEmpty ||
+                          filter.states.contains(e.state)),
+                )
+                .toList()
+              ..sort((a, b) => b.startedAt.compareTo(a.startedAt)))
+            .take(limit)
+            .toList(),
   );
 
-  @override
-  Future<Result<void>> save(ActionLogEntry entry) => put(entry.id, entry);
+  /// Tous les états enregistrés, dans l'ordre.
+  final List<ToolCallState> states = [];
 
   @override
-  Future<Result<void>> clear() => attempt(rows.clear);
+  Future<Result<void>> save(ActionLogEntry entry) {
+    if (failure == null) states.add(entry.state);
+    return put(entry.id, entry);
+  }
+
+  @override
+  Future<Result<void>> recover() => attempt(() {});
+
+  @override
+  Future<Result<void>> deleteBefore(DateTime date) =>
+      attempt(() => rows.removeWhere((_, e) => e.startedAt.isBefore(date)));
+
+  @override
+  Future<Result<void>> clear() async {
+    for (final id in [...rows.keys]) {
+      final result = await remove(id);
+      if (result is Err) return result;
+    }
+    return const Ok(null);
+  }
 }
 
 class FakeConnectivity implements Connectivity {
@@ -488,7 +594,35 @@ class FakeMcpClient implements McpClient {
     Map<String, Object?> arguments, {
     Duration timeout = const Duration(seconds: 60),
     Future<void>? cancel,
-  }) async => Ok(McpToolResult(text: '', isError: false, raw: const {}));
+  }) async {
+    calls.add((name, arguments));
+    if (hangs) {
+      await cancel;
+      return const Err(Cancelled());
+    }
+    return callResult;
+  }
+
+  final List<(String, Map<String, Object?>)> calls = [];
+
+  /// L'outil ne répond pas avant l'annulation.
+  bool hangs = false;
+  Result<McpToolResult> callResult = textResult('fait');
+
+  static Result<McpToolResult> textResult(
+    String text, {
+    bool isError = false,
+  }) => Ok(
+    McpToolResult(
+      text: text,
+      isError: isError,
+      raw: {
+        'content': [
+          {'type': 'text', 'text': text},
+        ],
+      },
+    ),
+  );
 
   @override
   Future<void> close() async => closed++;

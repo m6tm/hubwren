@@ -50,4 +50,4 @@ Le port ne couvre pas encore l'écoute des changements de liste. Elle sera ajout
 
 ## Plan de repli
 
-Remplacer l'adaptateur par `mcp_client`. Seuls `mcp_dart_client.dart`, `oauth_session.dart` et le prototype sont touchés ; les tests du port restent valables.
+Remplacer l'adaptateur par `mcp_client`. Seuls `mcp_dart_client.dart` et `oauth_session.dart` sont touchés ; les tests du port restent valables.

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/app_info.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
@@ -40,10 +41,30 @@ class SettingsScreen extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.go(AppRoutes.aiProviders),
             ),
+            ListTile(
+              title: Text(l10n.permissionsTitle),
+              subtitle: Text(l10n.permissionsSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(AppRoutes.permissions),
+            ),
             const Divider(),
             ListTile(title: Text(l10n.settingsLanguage)),
             for (final (locale, label) in languages)
               RadioListTile<Locale?>(value: locale, title: Text(label)),
+            const Divider(),
+            ListTile(
+              title: Text(l10n.aboutTitle),
+              subtitle: Text(l10n.aboutVersion(appVersion)),
+            ),
+            ListTile(
+              title: Text(l10n.aboutLicenses),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: l10n.appTitle,
+                applicationVersion: appVersion,
+              ),
+            ),
           ],
         ),
       ),

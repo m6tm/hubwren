@@ -1,6 +1,6 @@
 # Rapport de Phase 0
 
-**Provisoire, au 28 décembre 2026.** Reste l'essai sur un vrai téléphone (HUB-12).
+**Provisoire, au 28 décembre 2026.** Reste l'essai sur un vrai téléphone (HUB-12). L'écran de prototype a depuis été retiré : les essais se font dans l'app.
 
 ## Conclusion provisoire
 

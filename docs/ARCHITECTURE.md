@@ -78,6 +78,7 @@ Tables du MVP : `servers`, `server_catalogs`, `ai_providers`, `model_catalogs`, 
 - `AiProviderConfig` : date du dernier test réussi (HUB-43).
 - `server_catalogs` : derniers outils, ressources et prompts connus, pour l'affichage hors ligne (HUB-34). Fait, base en version 2.
 - `model_catalogs` : dernière liste de modèles de chaque fournisseur (HUB-44). Fait, base en version 3.
+- Recherche dans les conversations, reprise après coupure, accord et conversation d'origine au journal (HUB-49, 58, 60). Fait, base en version 4.
 
 ### Ports
 
@@ -216,6 +217,14 @@ en attente → génération → attente de confirmation → exécution → gén�
 
 L'annulation est possible à tout moment et chaque étape est enregistrée.
 
+`ChatEngine` (`chat/domain/chat_engine.dart`) conduit un tour par conversation, même si l'écran est fermé :
+
+- Outils proposés : ceux des serveurs activés, connectés et actifs dans la conversation. La liste est figée pour le tour.
+- Les appels demandés ensemble sont confirmés et exécutés un par un.
+- Arrêt après 25 réponses du modèle ou 15 minutes, sans compter l'attente des accords. Ces limites sont des constantes du code.
+- « Régénérer », « Réessayer » et « Reprendre » appellent `retry` : la dernière réponse sans outil est remplacée, un appel d'outil n'est jamais rejoué.
+- Pendant l'écriture, le message est enregistré environ chaque seconde, et quand l'app passe en arrière-plan. Il n'y a pas de tâche native en arrière-plan : le système peut couper la réponse.
+
 ### Point de passage unique (décision C2)
 HUB-48 veut que seul l'orchestrateur appelle un outil, alors que HUB-57 prévoit l'exécution manuelle. Un composant `ToolExecutor` sert les deux :
 
@@ -230,7 +239,8 @@ Un test d'architecture vérifie qu'aucun autre code n'appelle `McpClient.callToo
 ## 11. Confirmation et règles
 
 - Sans règle : **demander**, même si le serveur annonce un outil en lecture seule.
-- Une règle vaut pour un couple serveur + outil. Elle est invalidée si le schéma ou la description change.
+- Une règle vaut pour un couple serveur + outil. Elle est invalidée si l'outil (titre, description, schéma, annotations) ou l'adresse du serveur change.
+- Si l'outil change pendant la confirmation, elle est montrée à nouveau.
 - L'écran montre exactement ce qui sera envoyé : même objet sérialisé.
 - Aucune acceptation automatique. Après un redémarrage, une confirmation en attente est à refaire.
 
@@ -247,6 +257,8 @@ Un test d'architecture vérifie qu'aucun autre code n'appelle `McpClient.callToo
 - Affichage en texte brut : ni lien actif, ni image distante chargée automatiquement.
 - Descriptions d'outils plafonnées en longueur.
 - Les marqueurs réduisent le risque sans l'éliminer. La vraie protection est la confirmation.
+
+Modèle de menace et limites : [SECURITE.md](SECURITE.md).
 
 ## 13. Démarrage et dépendances
 

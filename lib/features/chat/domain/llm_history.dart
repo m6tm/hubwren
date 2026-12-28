@@ -44,19 +44,33 @@ Iterable<LlmMessage> _convert(Message message, ToolAliases aliases) sync* {
     for (final call in calls)
       LlmToolResult(
         callId: call.id,
-        content: call.result?.text ?? _missing(call.state),
+        content: call.result?.text ?? _missing(call),
         isError: call.result?.isError ?? true,
+        fromServer: call.result != null,
       ),
   ]);
 }
 
-String _missing(ToolCallState state) => switch (state) {
-  ToolCallState.refused => "L'utilisateur a refusé cet appel.",
-  ToolCallState.blocked => "Cet outil est bloqué par l'utilisateur.",
-  ToolCallState.cancelled => "L'utilisateur a annulé cet appel.",
+String _missing(ToolCall call) => switch (call.problem) {
+  ToolProblem.unknownTool =>
+    "Cet outil n'existe pas ou n'est pas actif dans cette conversation.",
+  ToolProblem.invalidArguments =>
+    'Les paramètres ne sont pas un objet JSON valide. Rien exécuté.',
+  ToolProblem.offline => "Le serveur n'est pas connecté. Rien exécuté.",
+  ToolProblem.notRecorded => "L'app n'a pas pu lancer cet appel.",
+  ToolProblem.rejected => "Le serveur a refusé l'appel.",
   // Le modèle ne doit pas croire que rien ne s'est passé.
-  ToolCallState.unknown || ToolCallState.running =>
-    "Résultat inconnu : l'appel a pu être exécuté. Ne pas le relancer sans "
-        "demander à l'utilisateur.",
-  _ => "Cet appel n'a pas été exécuté.",
+  ToolProblem.noAnswer => _unknown,
+  null => switch (call.state) {
+    ToolCallState.refused => "L'utilisateur a refusé cet appel.",
+    ToolCallState.blocked => "Cet outil est bloqué par l'utilisateur.",
+    ToolCallState.cancelled =>
+      "L'utilisateur a arrêté avant cet appel. Rien exécuté.",
+    ToolCallState.unknown || ToolCallState.running => _unknown,
+    _ => "Cet appel n'a pas été exécuté.",
+  },
 };
+
+const _unknown =
+    "Résultat inconnu : l'appel a pu être exécuté. Ne pas le relancer sans "
+    "demander à l'utilisateur.";

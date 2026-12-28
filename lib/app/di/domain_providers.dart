@@ -17,11 +17,14 @@ import '../../features/ai_providers/domain/llm_provider.dart';
 import '../../features/ai_providers/domain/retrying_provider.dart';
 import '../../features/chat/data/drift_conversation_repository.dart';
 import '../../features/chat/data/drift_message_repository.dart';
+import '../../features/chat/domain/chat_engine.dart';
 import '../../features/chat/domain/conversation.dart';
 import '../../features/chat/domain/message.dart';
 import '../../features/permissions/data/drift_action_log_repository.dart';
 import '../../features/permissions/data/drift_tool_rule_repository.dart';
 import '../../features/permissions/domain/action_log.dart';
+import '../../features/permissions/domain/tool_executor.dart';
+import '../../features/permissions/domain/tool_policy.dart';
 import '../../features/permissions/domain/tool_rule.dart';
 import '../../features/servers/data/drift_server_repository.dart';
 import '../../features/servers/data/io_connection_tester.dart';
@@ -161,3 +164,29 @@ final aiAccountsProvider = Provider<AiAccounts>(
     provider: ref.watch(llmProviderFactoryProvider),
   ),
 );
+
+final toolPolicyProvider = Provider<ToolPolicy>(
+  (ref) => ToolPolicy(ref.watch(toolRuleRepositoryProvider)),
+);
+
+/// Seul chemin vers l'exécution d'un outil.
+final toolExecutorProvider = Provider<ToolExecutor>(
+  (ref) => ToolExecutor(
+    servers: ref.watch(serverManagerProvider),
+    policy: ref.watch(toolPolicyProvider),
+    log: ref.watch(actionLogRepositoryProvider),
+  ),
+);
+
+final chatEngineProvider = Provider<ChatEngine>((ref) {
+  final engine = ChatEngine(
+    conversations: ref.watch(conversationRepositoryProvider),
+    messages: ref.watch(messageRepositoryProvider),
+    aiProviders: ref.watch(aiProviderRepositoryProvider),
+    provider: ref.watch(llmProviderFactoryProvider),
+    servers: ref.watch(serverManagerProvider),
+    executor: ref.watch(toolExecutorProvider),
+  );
+  ref.onDispose(engine.dispose);
+  return engine;
+});

@@ -63,15 +63,41 @@ final class Conversation extends ValueObject {
   ];
 }
 
+/// Une ligne de la liste des conversations.
+final class ConversationSummary extends ValueObject {
+  const ConversationSummary(this.conversation, {this.excerpt = ''});
+
+  final Conversation conversation;
+
+  /// Passage trouvé par la recherche, sinon début du dernier message.
+  final String excerpt;
+
+  @override
+  List<Object?> get props => [conversation, excerpt];
+}
+
 abstract interface class ConversationRepository {
   /// Épinglées d'abord, puis de la plus récente à la plus ancienne. [search]
-  /// filtre sur le titre.
-  Stream<List<Conversation>> watchAll({String search = ''});
+  /// porte sur le titre et les messages, sans tenir compte des accents.
+  Stream<List<ConversationSummary>> watchAll({String search = '', int? limit});
+
+  /// `null` si elle n'existe pas ou plus.
+  Stream<Conversation?> watch(String id);
 
   Future<Result<Conversation?>> find(String id);
 
   Future<Result<void>> save(Conversation conversation);
 
+  /// Relit puis enregistre d'un seul tenant : deux écrans peuvent modifier la
+  /// même conversation. Sans effet si elle n'existe plus.
+  Future<Result<void>> update(
+    String id,
+    Conversation Function(Conversation conversation) change,
+  );
+
   /// Supprime aussi ses messages.
   Future<Result<void>> delete(String id);
+
+  /// Retire une conversation ouverte puis quittée sans rien écrire.
+  Future<Result<void>> deleteIfBlank(String id);
 }

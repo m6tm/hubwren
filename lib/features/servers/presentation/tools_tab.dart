@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../permissions/domain/tool_rule.dart';
+import '../../permissions/presentation/permission_state.dart';
+import '../../permissions/presentation/run_tool_screen.dart';
 import '../domain/mcp_client.dart';
 import '../domain/mcp_server.dart';
 import '../domain/server_catalog.dart';
@@ -73,7 +75,7 @@ class _ToolsTabState extends ConsumerState<ToolsTab> {
                     return InkWell(
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => ToolScreen(tool, decision),
+                          builder: (_) => ToolScreen(widget.server, tool),
                         ),
                       ),
                       child: Padding(
@@ -161,14 +163,17 @@ class _Badges extends StatelessWidget {
 
 /// Description complète d'un outil. Les textes viennent du serveur : ils sont
 /// affichés tels quels, sans mise en forme.
-class ToolScreen extends StatelessWidget {
-  const ToolScreen(this.tool, this.decision, {super.key});
+class ToolScreen extends ConsumerWidget {
+  const ToolScreen(this.server, this.tool, {super.key});
 
+  final McpServer server;
   final McpTool tool;
-  final ToolDecision decision;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final decision =
+        ref.watch(toolDecisionsProvider(server.id)).value?[tool.name] ??
+        ToolDecision.ask;
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final parameters = _parameters(tool.inputSchema);
@@ -186,7 +191,34 @@ class ToolScreen extends StatelessWidget {
               const SizedBox(height: 16),
               SelectableText(description),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => RunToolScreen(server, tool),
+                ),
+              ),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(l10n.runAction),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: Text(l10n.ruleTitle)),
+                DecisionMenu(
+                  toolName: tool.name,
+                  current: decision,
+                  onChanged: (decision) => changeDecision(
+                    context,
+                    ref,
+                    server: server,
+                    tool: tool,
+                    decision: decision,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             Text(l10n.toolParameters, style: theme.textTheme.titleMedium),
             if (parameters.isEmpty) Text(l10n.toolNoParameters),
             for (final parameter in parameters)
