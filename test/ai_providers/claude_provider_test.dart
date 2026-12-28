@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:hubwren/core/domain/secret.dart';
+import 'package:hubwren/core/errors/result.dart';
 import 'package:hubwren/features/ai_providers/data/claude_provider.dart';
 import 'package:hubwren/features/ai_providers/domain/llm_provider.dart';
 
@@ -53,7 +55,7 @@ void main() {
     late http.BaseRequest sent;
     late Map<String, Object?> sentBody;
     final provider = ClaudeProvider(
-      apiKey: 'sk-test',
+      apiKey: const Secret('sk-test'),
       idleTimeout: idleTimeout,
       client: MockClient.streaming((request, bodyStream) async {
         sent = request;
@@ -255,7 +257,7 @@ void main() {
   });
 
   group('échecs typés', () {
-    Future<LlmFailure> fail(
+    Future<AppFailure> fail(
       Stream<List<int>> body, {
       int status = 200,
       Map<String, String> headers = const {},
@@ -279,7 +281,7 @@ void main() {
 
     test('401', () async {
       final failure = await fail(error('authentication_error'), status: 401);
-      expect(failure, isA<LlmAuthFailure>());
+      expect(failure, isA<AiKeyInvalid>());
       expect(failure.detail, 'détail');
     });
 
@@ -289,22 +291,22 @@ void main() {
         status: 429,
         headers: {'retry-after': '30'},
       );
-      expect(
-        (failure as LlmRateLimited).retryAfter,
-        const Duration(seconds: 30),
-      );
+      expect((failure as RateLimited).retryAfter, const Duration(seconds: 30));
     });
 
     test('529, 400 et page HTML d’un relais', () async {
       expect(
         await fail(error('overloaded_error'), status: 529),
-        isA<LlmUnavailable>(),
+        isA<ServiceUnavailable>(),
       );
       expect(
         await fail(error('invalid_request_error'), status: 400),
-        isA<LlmInvalidRequest>(),
+        isA<AiRequestInvalid>(),
       );
-      expect(await fail(chunks('<html>'), status: 502), isA<LlmUnavailable>());
+      expect(
+        await fail(chunks('<html>'), status: 502),
+        isA<ServiceUnavailable>(),
+      );
     });
 
     test('erreur en cours de flux', () async {
@@ -319,7 +321,7 @@ void main() {
           ]),
         ),
       );
-      expect(failure, isA<LlmRateLimited>());
+      expect(failure, isA<RateLimited>());
     });
 
     test('réseau : flux tronqué, connexion rompue, silence', () async {
@@ -327,20 +329,20 @@ void main() {
         messageStart,
         start(0, {'type': 'text', 'text': ''}),
       ]);
-      expect(await fail(chunks(partial)), isA<LlmNetworkFailure>());
+      expect(await fail(chunks(partial)), isA<ConnectionLost>());
       expect(
         await fail(() async* {
           yield* chunks(partial);
           throw http.ClientException('Connection reset');
         }()),
-        isA<LlmNetworkFailure>(),
+        isA<ConnectionLost>(),
       );
       expect(
         await fail(() async* {
           yield* chunks(partial);
           await Future<void>.delayed(const Duration(seconds: 1));
         }(), idleTimeout: const Duration(milliseconds: 100)),
-        isA<LlmNetworkFailure>(),
+        isA<RequestTimeout>(),
       );
     });
   });

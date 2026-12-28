@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:hubwren/core/errors/result.dart';
 import 'package:hubwren/core/network/logging_http_client.dart';
 import 'package:hubwren/features/servers/data/mcp_dart_client.dart';
@@ -18,7 +19,11 @@ void main() {
     test('$url : connexion et liste des outils', () async {
       final log = <String>[];
       final client = McpDartClient(
-        httpClient: () => LoggingHttpClient(log.add),
+        httpClient: () => LoggingHttpClient(
+          log.add,
+          inner: http.Client(),
+          withHeaderNames: true,
+        ),
       );
       addTearDown(client.close);
       final watch = Stopwatch()..start();

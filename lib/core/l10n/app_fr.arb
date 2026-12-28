@@ -160,5 +160,65 @@
     }
   },
   "protoAuthDone": "Autorisation reçue. Vous pouvez revenir à Hubwren.",
-  "protoNetworkLog": "Journal réseau"
+  "protoNetworkLog": "Journal réseau",
+  "errorOffline": "Pas de connexion internet.",
+  "errorTimeout": "Pas de réponse à temps.",
+  "errorUnreachable": "Serveur injoignable. Vérifiez l'adresse et votre connexion.",
+  "errorConnectionLost": "La connexion a été coupée.",
+  "errorTls": "La sécurité de ce serveur n'a pas pu être vérifiée (certificat).",
+  "errorUrlRefused": "Adresse refusée. Utilisez https://. http:// n'est accepté que sur votre réseau local.",
+  "errorRedirect": "Le serveur renvoie vers une autre adresse, jugée non sûre.",
+  "errorHttp": "Le serveur a répondu par une erreur ({status}).",
+  "@errorHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "errorUnavailable": "Service momentanément indisponible.",
+  "errorRateLimited": "Trop de demandes. Réessayez dans un moment.",
+  "errorRateLimitedFor": "{seconds, plural, one{Trop de demandes. Réessayez dans {seconds} seconde.} other{Trop de demandes. Réessayez dans {seconds} secondes.}}",
+  "@errorRateLimitedFor": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errorAuthRequired": "Ce serveur demande une connexion.",
+  "errorAccessDenied": "Accès refusé : votre compte n'a pas ce droit.",
+  "errorOAuthHost": "La connexion passe par {host}, que vous n'avez pas accepté.",
+  "@errorOAuthHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "errorMcpNotConnected": "Ce serveur n'est pas connecté.",
+  "errorMcpServer": "Le serveur MCP a signalé une erreur ({code}).",
+  "@errorMcpServer": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errorMcpProtocol": "Réponse du serveur incompréhensible. Vérifiez que l'adresse est bien celle d'un serveur MCP.",
+  "errorMcpTransport": "Aucun serveur MCP trouvé à cette adresse.",
+  "errorAiKey": "Clé d'IA absente ou refusée.",
+  "errorAiModel": "Ce modèle d'IA n'existe pas ou n'est pas accessible avec votre clé.",
+  "errorAiContext": "La conversation est trop longue pour ce modèle.",
+  "errorAiRequest": "Le fournisseur d'IA a refusé la demande.",
+  "errorVaultUnavailable": "Le coffre du téléphone ne répond pas.",
+  "errorVaultUnreadable": "Une clé enregistrée ne peut plus être lue. Saisissez-la à nouveau.",
+  "errorDatabase": "Les données de l'app n'ont pas pu être lues ou enregistrées.",
+  "errorCancelled": "Annulé.",
+  "errorUnknown": "Une erreur inattendue est survenue.",
+  "actionRetry": "Réessayer",
+  "actionOpenSettings": "Ouvrir les réglages",
+  "actionCheckUrl": "Vérifier l'adresse",
+  "actionSignIn": "Se connecter",
+  "startupFailed": "Hubwren n'a pas pu démarrer"
 }

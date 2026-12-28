@@ -3,23 +3,34 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../core/domain/secret.dart';
+import '../../../core/errors/result.dart';
+import '../../../core/network/app_http_client.dart';
+import '../../../core/network/network_exception.dart';
 import '../domain/llm_provider.dart';
 
 /// Adaptateur Claude : API Messages en HTTP direct, réponse en streaming.
 class ClaudeProvider implements LlmProvider {
   ClaudeProvider({
     required this._apiKey,
-    required this._client,
+    required http.Client client,
     this.model = 'claude-opus-5-6',
     this.effort = 'medium',
     this.maxTokens = 64000,
     this.idleTimeout = const Duration(seconds: 90),
-  });
+  }) : _client = AppHttpClient(
+         inner: client,
+         allowedHosts: officialHosts,
+         responseTimeout: idleTimeout,
+       );
 
   static const providerId = 'claude';
+
+  /// La clé ne part jamais ailleurs (SEC-5).
+  static const officialHosts = {'api.anthropic.com'};
   static final _url = Uri.https('api.anthropic.com', '/v1/messages');
 
-  final String _apiKey;
+  final Secret _apiKey;
   final http.Client _client;
   final String model;
   final String effort;
@@ -35,13 +46,13 @@ class ClaudeProvider implements LlmProvider {
       ..followRedirects = false
       ..headers.addAll({
         'content-type': 'application/json',
-        'x-api-key': _apiKey,
+        'x-api-key': _apiKey.reveal(),
         'anthropic-version': '2026-10-21',
         'anthropic-beta': 'server-side-fallback-2026-07-01',
       })
       ..body = jsonEncode(_body(request));
     try {
-      final response = await _client.send(httpRequest).timeout(idleTimeout);
+      final response = await _client.send(httpRequest);
       if (response.statusCode != 200) {
         final body = await response.stream.bytesToString().timeout(idleTimeout);
         yield LlmFailed(_httpFailure(response, body));
@@ -57,13 +68,11 @@ class ClaudeProvider implements LlmProvider {
         if (update != null) yield update;
         if (update is LlmDone) return;
       }
-      yield const LlmFailed(LlmNetworkFailure('Réponse interrompue'));
-    } on TimeoutException {
-      yield const LlmFailed(LlmNetworkFailure('Délai dépassé'));
-    } on http.ClientException catch (error) {
-      yield LlmFailed(LlmNetworkFailure(error.message));
+      yield const LlmFailed(ConnectionLost('Réponse interrompue'));
     } on FormatException {
-      yield const LlmFailed(LlmUnavailable('Réponse illisible'));
+      yield const LlmFailed(ServiceUnavailable('Réponse illisible'));
+    } catch (error) {
+      yield LlmFailed(networkFailure(error) ?? UnknownFailure('$error'));
     }
   }
 
@@ -137,11 +146,11 @@ class ClaudeProvider implements LlmProvider {
     }
   }
 
-  static LlmFailure _httpFailure(http.StreamedResponse response, String body) {
-    final (_, message) = _error(body);
+  static AppFailure _httpFailure(http.StreamedResponse response, String body) {
+    final (type, message) = _error(body);
     return switch (response.statusCode) {
-      401 || 403 => LlmAuthFailure(message),
-      429 => LlmRateLimited(
+      401 || 403 => AiKeyInvalid(message),
+      429 => RateLimited(
         retryAfter: switch (int.tryParse(
           response.headers['retry-after'] ?? '',
         )) {
@@ -150,9 +159,18 @@ class ClaudeProvider implements LlmProvider {
         },
         detail: message,
       ),
-      >= 500 => LlmUnavailable(message),
-      _ => LlmInvalidRequest(message),
+      >= 500 => ServiceUnavailable(message),
+      413 => AiContextTooLong(message),
+      _ => _requestFailure(type, message),
     };
+  }
+
+  /// L'API n'a pas de code propre au contexte trop long, seulement un message.
+  static AppFailure _requestFailure(String? type, String? message) {
+    if (type == 'not_found_error') return AiModelUnknown(message);
+    return (message ?? '').contains('prompt is too long')
+        ? AiContextTooLong(message)
+        : AiRequestInvalid(message);
   }
 
   static (String?, String?) _error(String body) {
@@ -167,13 +185,14 @@ class ClaudeProvider implements LlmProvider {
   }
 
   /// Une erreur peut aussi arriver en cours de flux, après un code 200.
-  static LlmFailure _streamFailure(Map<String, Object?> event) {
+  static AppFailure _streamFailure(Map<String, Object?> event) {
     final (type, message) = _error(jsonEncode(event));
     return switch (type) {
-      'authentication_error' || 'permission_error' => LlmAuthFailure(message),
-      'rate_limit_error' => LlmRateLimited(detail: message),
-      'invalid_request_error' => LlmInvalidRequest(message),
-      _ => LlmUnavailable(message),
+      'authentication_error' || 'permission_error' => AiKeyInvalid(message),
+      'rate_limit_error' => RateLimited(detail: message),
+      'invalid_request_error' ||
+      'not_found_error' => _requestFailure(type, message),
+      _ => ServiceUnavailable(message),
     };
   }
 }

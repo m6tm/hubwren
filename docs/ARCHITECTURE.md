@@ -1,6 +1,6 @@
 # Hubwren : architecture
 
-**Statut : brouillon, aligné sur les décisions du PRD validées le 28 décembre 2026.** Décrit une cible : aucun code n'existe encore. Mêmes conventions que le PRD : sans mention, le contenu vient des tickets ; **[Proposition]** signale un complément à valider.
+**Statut : brouillon, aligné sur les décisions du PRD validées le 28 décembre 2026.** Les fondations (sections 2 à 6 et 13) sont écrites ; le reste décrit une cible. Mêmes conventions que le PRD : sans mention, le contenu vient des tickets ; **[Proposition]** signale un complément à valider.
 
 ---
 
@@ -88,6 +88,21 @@ Ils renvoient un `Result<T>` : succès, ou `AppFailure`.
 - Le journal reste lisible après la suppression d'un serveur **[Proposition]**.
 - Migrations versionnées et testées dès la première version.
 - La base s'ouvre hors du thread d'interface.
+- Une adresse de serveur ne contient jamais de secret. `McpServer` refuse par exemple `?api_key=…`. **À décider avec HUB-27 :** comment accepter les services qui ne proposent que cela.
+
+### Changer la base
+
+1. Modifier les tables dans `lib/core/storage/app_database.dart`.
+2. Augmenter `schemaVersion` et ajouter l'étape dans `steps`.
+3. Lancer :
+
+```sh
+dart run build_runner build
+dart run drift_dev schema dump lib/core/storage/app_database.dart drift_schemas/
+dart run drift_dev schema generate drift_schemas/ test/storage/generated/
+```
+
+4. Ajouter un test de migration depuis chaque ancienne version.
 
 ## 5. Coffre
 
@@ -99,9 +114,13 @@ Ils renvoient un `Result<T>` : succès, ou `AppFailure`.
 | `oauth/<serverId>/client` | Identifiant client, et secret éventuel saisi par l'utilisateur |
 | `header/<serverId>/<nom>` | En-tête sensible |
 
+`<provider>` vaut `claude`, `openai` ou `gemini`. Chaque partie est encodée, donc un nom ne peut pas en imiter un autre. Tout passe par `SecretKey` (`lib/core/domain/secret_store.dart`).
+
 Une enveloppe `Secret` affiche `***` dans `toString()`. Sur iOS, l'accès est limité à cet appareil. Un coffre illisible après restauration donne une erreur typée et invite à ressaisir les clés.
 
 ## 6. Réseau
+
+Toute requête passe par `AppHttpClient`, qui échoue avec un `AppFailure`.
 
 - `UrlPolicy` accepte HTTPS partout, et HTTP seulement vers le réseau local. Une redirection de HTTPS vers HTTP est refusée.
 - Les en-têtes sensibles ne suivent pas une redirection vers un autre hôte.
@@ -205,7 +224,16 @@ Un test d'architecture vérifie qu'aucun autre code n'appelle `McpClient.callToo
 
 ## 13. Démarrage et dépendances
 
-Riverpod assemble base, coffre, réseau, client MCP et adaptateurs en un seul endroit. Tous les ports sont remplaçables en test. La langue est chargée avant le premier affichage. Un échec d'initialisation montre un écran traduit avec « Réessayer ».
+Riverpod assemble tout dans `lib/app/di/` :
+
+| Fichier | Contenu | Qui le lit |
+|---|---|---|
+| `data_providers.dart` | Base, réseau, journal | `domain_providers.dart` et le démarrage |
+| `domain_providers.dart` | Les ports, reliés à leur implémentation | Les écrans et contrôleurs |
+
+Un écran n'importe jamais un fichier de `data/` : `test/architecture_test.dart` le vérifie. En test, `Fakes().overrides` (`test/support/fakes.dart`) remplace tous les dépôts et le coffre.
+
+À la destruction de l'app, la base et les connexions MCP sont fermées. La langue est chargée avant le premier affichage. Un échec d'initialisation montre un écran traduit avec « Réessayer ».
 
 ## 14. Tests et intégration continue
 

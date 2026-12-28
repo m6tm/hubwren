@@ -1,12 +1,13 @@
 // Les anciens serveurs HTTP+SSE restent à prendre en charge (SRV-1).
 // ignore_for_file: deprecated_member_use
 import 'dart:async';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:mcp_dart/mcp_dart.dart' as sdk;
 
+import '../../../core/app_info.dart';
 import '../../../core/errors/result.dart';
+import '../../../core/network/network_exception.dart';
 import '../../../core/network/url_policy.dart';
 import '../domain/mcp_client.dart';
 import 'oauth_session.dart';
@@ -30,7 +31,7 @@ class McpDartClient implements McpClient {
 
   @override
   Future<Result<McpServerInfo>> connect(McpEndpoint endpoint) async {
-    if (!UrlPolicy.allows(endpoint.url)) return const Err(McpUrlRefused());
+    if (!UrlPolicy.allows(endpoint.url)) return const Err(UrlRefused());
     await close();
 
     final authorizer = _authorizer;
@@ -46,7 +47,7 @@ class McpDartClient implements McpClient {
       oauth = _oauth = OAuthSession(endpoint.url, authorizer);
     }
     final first = await _open(endpoint, oauth);
-    if (first case Err(failure: McpAuthRequired())) {
+    if (first case Err(failure: AuthRequired())) {
       try {
         await oauth.authorize(
           httpClient: _httpClient,
@@ -115,7 +116,7 @@ class McpDartClient implements McpClient {
   static bool _speaksOldProtocol(AppFailure failure) => switch (failure) {
     McpServerError(:final code) =>
       code == sdk.ErrorCode.unsupportedProtocolVersion.value,
-    McpHttpError(:final status) => const {405, 406, 415, 422}.contains(status),
+    HttpFailure(:final status) => const {405, 406, 415, 422}.contains(status),
     _ => false,
   };
 
@@ -126,7 +127,7 @@ class McpDartClient implements McpClient {
   ) async {
     final transport = _buildTransport(endpoint, oauth);
     final client = sdk.McpClient(
-      const sdk.Implementation(name: 'hubwren', version: '0.1.0'),
+      const sdk.Implementation(name: 'hubwren', version: appVersion),
       options: sdk.McpClientOptions(protocol: protocol),
     );
     try {
@@ -278,7 +279,7 @@ class McpDartClient implements McpClient {
         raw: result.toJson(),
       );
     });
-    return cancelled && result is Err ? const Err(McpCancelled()) : result;
+    return cancelled && result is Err ? const Err(Cancelled()) : result;
   }
 
   @override
@@ -332,42 +333,43 @@ class McpDartClient implements McpClient {
     r'^Error POSTing to endpoint \(HTTP (\d{3})\)',
   );
 
-  static McpFailure _mapError(Object error) {
+  static AppFailure _mapError(Object error) {
+    if (networkFailure(error) case final failure?) return failure;
     if (error is sdk.McpError && error.code == 0) {
       if (_httpStatus.firstMatch(error.message)?[1] case final status?) {
-        return status == '401'
-            ? const McpAuthRequired()
-            : McpHttpError(int.parse(status), error.message);
+        return _httpFailure(int.parse(status), error.message);
       }
     }
     return switch (error) {
-      UntrustedOAuthHost(:final host) => McpOAuthHostUntrusted(host),
-      sdk.UnauthorizedError(:final message) => McpAuthRequired(message),
-      sdk.StreamableHttpError(code: 401) => const McpAuthRequired(),
-      sdk.SseClientError(code: 401) => const McpAuthRequired(),
+      UntrustedOAuthHost(:final host) => OAuthHostUntrusted(host),
+      sdk.UnauthorizedError(:final message) => AuthRequired(message),
       sdk.StreamableHttpError(:final int code, :final message) ||
       sdk.SseClientError(
         :final int code,
         :final message,
-      ) => McpHttpError(code, message),
+      ) => _httpFailure(code, message),
       sdk.McpError(:final code)
           when code == sdk.ErrorCode.requestTimeout.value =>
-        const McpTimeout(),
+        const RequestTimeout(),
       sdk.McpError(:final code, :final message)
           when code == sdk.ErrorCode.connectionClosed.value =>
-        McpUnreachable(message),
+        ConnectionLost(message),
       sdk.McpError(:final code, :final message) => McpServerError(
         code,
         message,
       ),
-      TimeoutException() => const McpTimeout(),
-      http.ClientException(:final message) => McpUnreachable(message),
-      SocketException(:final message) => McpUnreachable(message),
-      HandshakeException(:final message) => McpUnreachable(message),
-      sdk.SseClientError(:final message) => McpUnreachable(message),
+      sdk.SseClientError(:final message) => HostUnreachable(message),
       _ => McpProtocolError('${error.runtimeType}'),
     };
   }
+
+  static AppFailure _httpFailure(int status, String detail) => switch (status) {
+    401 => AuthRequired(detail),
+    403 => AccessDenied(detail),
+    429 => RateLimited(detail: detail),
+    502 || 503 || 504 => ServiceUnavailable(detail),
+    _ => HttpFailure(status, detail),
+  };
 }
 
 /// Résultat laissé tel quel, pour les réponses que le SDK ne sait pas lire.

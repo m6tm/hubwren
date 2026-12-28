@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errors/failure_text.dart';
+import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import 'locale_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -18,7 +21,15 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.tabSettings)),
       body: RadioGroup<Locale?>(
         groupValue: ref.watch(localeProvider),
-        onChanged: ref.read(localeProvider.notifier).select,
+        onChanged: (locale) async {
+          final messenger = ScaffoldMessenger.of(context);
+          final result = await ref.read(localeProvider.notifier).select(locale);
+          if (result case Err(:final failure) when context.mounted) {
+            messenger.showSnackBar(
+              SnackBar(content: Text(describe(failure, context.l10n).message)),
+            );
+          }
+        },
         child: ListView(
           children: [
             ListTile(title: Text(l10n.settingsLanguage)),

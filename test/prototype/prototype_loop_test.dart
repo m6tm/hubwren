@@ -112,7 +112,7 @@ void main() {
   test('échec du fournisseur : tracé, puis la conversation reprend', () async {
     final llm = ScriptedLlm(
       (turn) => turn == 1
-          ? const LlmFailed(LlmNetworkFailure('coupure'))
+          ? const LlmFailed(ConnectionLost('coupure'))
           : done('Bonjour'),
     );
     final prototype = loop(llm);

@@ -4,8 +4,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/domain/secret.dart';
 import '../core/errors/result.dart';
 import '../core/l10n/l10n.dart';
+import '../core/network/app_http_client.dart';
 import '../core/network/logging_http_client.dart';
 import '../features/ai_providers/data/claude_provider.dart';
 import '../features/servers/data/mcp_dart_client.dart';
@@ -34,7 +36,7 @@ class _PrototypeScreenState extends State<PrototypeScreen> {
     doneMessage: () => context.l10n.protoAuthDone,
   );
   late final McpClient _mcp = McpDartClient(
-    httpClient: () => LoggingHttpClient(_log),
+    httpClient: () => _httpClient(responseTimeout: null),
     authorizer: _authorizer,
   );
 
@@ -64,6 +66,13 @@ class _PrototypeScreenState extends State<PrototypeScreen> {
     }
     super.dispose();
   }
+
+  http.Client _httpClient({
+    Duration? responseTimeout = const Duration(seconds: 90),
+  }) => AppHttpClient(
+    responseTimeout: responseTimeout,
+    inner: LoggingHttpClient(_log, inner: http.Client(), withHeaderNames: true),
+  );
 
   void _log(String line) {
     if (mounted) setState(() => _networkLog.add(line));
@@ -99,7 +108,7 @@ class _PrototypeScreenState extends State<PrototypeScreen> {
       if (!mounted) return;
       final l10n = context.l10n;
       switch (result) {
-        case Err(failure: McpOAuthHostUntrusted(:final host)):
+        case Err(failure: OAuthHostUntrusted(:final host)):
           final accepted = await _ask(
             title: l10n.protoTrustTitle(host),
             body: l10n.protoTrustBody(url.host, host),
@@ -156,11 +165,13 @@ class _PrototypeScreenState extends State<PrototypeScreen> {
     final key = _apiKey.text.trim();
     if (text.isEmpty || key.isEmpty) return;
     _message.clear();
-    final client = _llmClient = LoggingHttpClient(_log);
+    final client = _llmClient = _httpClient();
     // La clé peut avoir changé : le fournisseur est relu à chaque envoi.
     final loop = _loop ??= PrototypeLoop(
-      provider: () =>
-          ClaudeProvider(apiKey: _apiKey.text.trim(), client: _llmClient!),
+      provider: () => ClaudeProvider(
+        apiKey: Secret(_apiKey.text.trim()),
+        client: _llmClient!,
+      ),
       mcp: _mcp,
       tools: _tools,
       confirm: (tool, arguments) => _ask(

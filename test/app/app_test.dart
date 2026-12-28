@@ -1,13 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hubwren/app/app.dart';
+import 'package:hubwren/core/errors/result.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/fakes.dart';
+
 void main() {
+  late Fakes fakes;
+  setUp(() => fakes = Fakes());
   Future<void> start(WidgetTester tester, Locale phoneLocale) async {
     tester.platformDispatcher.localesTestValue = [phoneLocale];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-    await tester.pumpWidget(const ProviderScope(child: HubwrenApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: fakes.overrides.cast(),
+        child: const HubwrenApp(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -55,5 +65,59 @@ void main() {
     await start(tester, const Locale('fr'));
     final context = tester.element(find.byType(NavigationBar));
     expect(Theme.of(context).brightness, Brightness.dark);
+  });
+
+  testWidgets('la langue choisie est enregistrée puis relue', (tester) async {
+    await start(tester, const Locale('fr'));
+    await tester.tap(tab('Réglages'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(fakes.settings.language, 'en');
+
+    // Redémarrage : au premier affichage, aucun texte, puis l'anglais.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: fakes.overrides.cast(),
+        child: const HubwrenApp(),
+      ),
+    );
+    expect(find.byType(Text), findsNothing);
+    await tester.pumpAndSettle();
+    expect(tab('Chat'), findsOneWidget);
+    expect(find.text('No conversations yet.'), findsOneWidget);
+    await tester.tap(tab('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Phone language'));
+    await tester.pumpAndSettle();
+    expect(fakes.settings.language, isNull);
+  });
+
+  testWidgets('langue non enregistrée : l’utilisateur est prévenu', (
+    tester,
+  ) async {
+    await start(tester, const Locale('fr'));
+    await tester.tap(tab('Réglages'));
+    await tester.pumpAndSettle();
+    fakes.settings.failure = const DatabaseFailure();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('démarrage impossible : message traduit, puis « Réessayer »', (
+    tester,
+  ) async {
+    fakes.settings.failure = const DatabaseFailure();
+    await start(tester, const Locale('fr'));
+    expect(find.text("Hubwren n'a pas pu démarrer"), findsOneWidget);
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Réessayer'), findsOneWidget);
+    fakes.settings.failure = null;
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+    expect(tab('Chat'), findsOneWidget);
   });
 }

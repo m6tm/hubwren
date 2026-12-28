@@ -11,6 +11,8 @@ analyzer:
     - ios/**
     - lib/core/l10n/app_localizations*.dart
     - tools/**
+    - test/storage/generated/**
+    - "**/*.g.dart"
 
 linter:
   rules:

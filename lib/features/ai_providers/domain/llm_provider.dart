@@ -140,35 +140,5 @@ final class LlmDone extends LlmEvent {
 final class LlmFailed extends LlmEvent {
   const LlmFailed(this.failure);
 
-  final LlmFailure failure;
-}
-
-sealed class LlmFailure extends AppFailure {
-  const LlmFailure([super.detail]);
-}
-
-/// Clé absente, fausse ou sans droit.
-final class LlmAuthFailure extends LlmFailure {
-  const LlmAuthFailure([super.detail]);
-}
-
-final class LlmRateLimited extends LlmFailure {
-  const LlmRateLimited({this.retryAfter, String? detail}) : super(detail);
-
-  final Duration? retryAfter;
-}
-
-/// Panne ou surcharge passagère du fournisseur.
-final class LlmUnavailable extends LlmFailure {
-  const LlmUnavailable([super.detail]);
-}
-
-/// Réseau absent, ou coupé pendant la réponse.
-final class LlmNetworkFailure extends LlmFailure {
-  const LlmNetworkFailure([super.detail]);
-}
-
-/// Requête refusée : la renvoyer telle quelle échouera encore.
-final class LlmInvalidRequest extends LlmFailure {
-  const LlmInvalidRequest([super.detail]);
+  final AppFailure failure;
 }

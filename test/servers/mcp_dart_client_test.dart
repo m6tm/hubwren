@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:hubwren/core/errors/result.dart';
 import 'package:hubwren/core/network/logging_http_client.dart';
 import 'package:hubwren/features/servers/data/mcp_dart_client.dart';
@@ -49,7 +50,11 @@ void main() {
     log.clear();
     browser = FakeBrowser();
     client = McpDartClient(
-      httpClient: () => LoggingHttpClient(log.add),
+      httpClient: () => LoggingHttpClient(
+        log.add,
+        inner: http.Client(),
+        withHeaderNames: true,
+      ),
       authorizer: withBrowser ? browser : null,
       connectTimeout: const Duration(seconds: 10),
     );
@@ -175,7 +180,7 @@ void main() {
           timeout: const Duration(milliseconds: 200),
         ),
       ),
-      isA<McpTimeout>(),
+      isA<RequestTimeout>(),
     );
     final watch = Stopwatch()..start();
     expect(
@@ -186,7 +191,7 @@ void main() {
           cancel: Future<void>.delayed(const Duration(milliseconds: 200)),
         ),
       ),
-      isA<McpCancelled>(),
+      isA<Cancelled>(),
     );
     expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
   });
@@ -202,7 +207,7 @@ void main() {
         failure(
           await client.connect(McpEndpoint(url: url, transport: transport)),
         ),
-        isA<McpAuthRequired>(),
+        isA<AuthRequired>(),
       );
       ok(
         await client.connect(
@@ -235,7 +240,7 @@ void main() {
           McpEndpoint(url: Uri.parse('http://example.com/mcp')),
         ),
       ),
-      isA<McpUrlRefused>(),
+      isA<UrlRefused>(),
     );
     expect(
       failure(
@@ -243,12 +248,12 @@ void main() {
           McpEndpoint(url: Uri.parse('http://127.0.0.1:1/mcp')),
         ),
       ),
-      isA<McpUnreachable>(),
+      isA<HostUnreachable>(),
     );
     await start();
     expect(
       failure(await client.connect(McpEndpoint(url: server.sseUrl!))),
-      isA<McpHttpError>(),
+      isA<HttpFailure>(),
     );
     expect(failure(await client.listTools()), isA<McpNotConnected>());
   });
@@ -356,7 +361,7 @@ void main() {
       server.oauth!.expireAccessTokens();
       expect(
         failure(await client.callTool('echo', {'text': 'x'})),
-        isA<McpAuthRequired>(),
+        isA<AuthRequired>(),
       );
       ok(await client.connect(McpEndpoint(url: server.httpUrl)));
       expect(browser.opened, 2);
@@ -369,11 +374,7 @@ void main() {
       final result = await client.connect(McpEndpoint(url: server.httpUrl));
       expect(
         failure(result),
-        isA<McpOAuthHostUntrusted>().having(
-          (f) => f.host,
-          'hôte',
-          'auth.example',
-        ),
+        isA<OAuthHostUntrusted>().having((f) => f.host, 'hôte', 'auth.example'),
       );
       expect(browser.opened, 0);
     });
@@ -388,7 +389,7 @@ void main() {
         browser.tamper = tamper;
         expect(
           failure(await client.connect(McpEndpoint(url: server.httpUrl))),
-          isA<McpAuthRequired>(),
+          isA<AuthRequired>(),
         );
       }
       expect(server.oauth!.steps, isNot(contains('token')));

@@ -2,7 +2,7 @@
 
 Application mobile qui relie une IA (Claude, OpenAI ou Gemini) à vos serveurs MCP. Vous apportez votre clé d'IA et vos serveurs ; tout reste sur le téléphone, et chaque outil demande votre accord par défaut.
 
-**État : Phase 0, prototype.** L'app affiche ses trois onglets, encore vides. Un écran de prototype, à part, se connecte à un serveur MCP et fait dialoguer Claude avec ses outils.
+**État : fondations du MVP.** Le stockage, le coffre, le réseau et les erreurs sont en place. Les trois onglets sont encore vides, sauf le choix de la langue. Un écran de prototype, à part, se connecte à un serveur MCP et fait dialoguer Claude avec ses outils.
 
 ## Prérequis
 
@@ -27,6 +27,8 @@ flutter test --dart-define=LIVE=true test/servers/public_server_test.dart
 ```
 
 Pour essayer l'app sans serveur à soi : [serveur MCP de test](tools/mcp-test-server/README.md).
+
+Après un changement de la base : voir « Changer la base » dans [l'architecture](docs/ARCHITECTURE.md).
 
 ## Textes affichés
 
