@@ -445,19 +445,18 @@ void journeys(JourneyDevice device) {
     ];
     expect(files, isNotEmpty);
     var conversations = false;
+    // Des noms, pas les contenus : un échec doit rester lisible.
+    final leaks = <String>[];
     for (final file in files) {
       final content = latin1.decode(file.readAsBytesSync());
       conversations |= content.contains('Bonjour Hubwren');
-      for (final secret in secrets) {
-        expect(content, isNot(contains(secret)), reason: file.path);
-      }
+      if (secrets.any(content.contains)) leaks.add(file.path);
     }
+    expect(leaks, isEmpty);
     // La recherche regarde au bon endroit : elle y trouve les messages.
     expect(conversations, isTrue);
     expect(logs, isNotEmpty);
-    for (final secret in secrets) {
-      expect(logs.join('\n'), isNot(contains(secret)));
-    }
+    expect(logs.where((line) => secrets.any(line.contains)), isEmpty);
   });
 
   testWidgets('supprimer la clé la retire vraiment', (tester) async {
