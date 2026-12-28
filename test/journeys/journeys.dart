@@ -448,6 +448,8 @@ void journeys(JourneyDevice device) {
     // Des noms, pas les contenus : un échec doit rester lisible.
     final leaks = <String>[];
     for (final file in files) {
+      // Le code de ce test, donc ses faux secrets, déposé là en mode debug.
+      if (file.path.endsWith('/flutter_assets/kernel_blob.bin')) continue;
       final content = latin1.decode(file.readAsBytesSync());
       conversations |= content.contains('Bonjour Hubwren');
       if (secrets.any(content.contains)) leaks.add(file.path);
