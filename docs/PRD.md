@@ -1,6 +1,6 @@
 # Hubwren : cahier des charges (PRD)
 
-**Statut : décisions Q1 à Q5 et C1 à C11 validées le 28 décembre 2026.** Reste à fournir : l'appareil de test et les versions minimales. Reconstitué le 28 décembre 2026 à partir des 91 tickets du projet Jira HUB. Aucun PRD d'origine n'a été retrouvé.
+**Statut : MVP (Phase 1) écrit, à valider sur téléphone ; décisions Q1 à Q5 et C1 à C11 validées le 28 décembre 2026.** Reste à fournir : l'appareil de test et les versions minimales. Reconstitué le 28 décembre 2026 à partir des 91 tickets du projet Jira HUB. Aucun PRD d'origine n'a été retrouvé.
 
 **Comment lire ce document**
 - Sans mention particulière, le contenu vient des tickets.
@@ -267,10 +267,10 @@ Propositions validées le 28 décembre 2026.
 
 **[Proposition]** Documents attendus d'après les tickets :
 - `docs/PRD.md`, `docs/ARCHITECTURE.md`
-- `docs/adr/0001-client-mcp.md` (HUB-6), `docs/adr/0002-oauth.md` (HUB-9)
+- `docs/adr/0001-client-mcp.md` (HUB-6), `docs/adr/0002-oauth.md` (HUB-9), `docs/adr/0003-fournisseurs-ia.md` (HUB-10), `docs/adr/0004-stockage.md` (HUB-61)
 - `docs/phase-0-report.md` (HUB-12)
 - `docs/SECURITE.md` et `SECURITY.md` (HUB-56, 67, 84)
 - `docs/PERFORMANCE.md` (HUB-83)
-- Guide utilisateur FR/EN et fiche de dépannage (HUB-68)
+- `docs/guide-utilisateur.md`, `docs/user-guide.md`, `docs/depannage.md` (HUB-68)
 - Politique de confidentialité et conditions d'utilisation FR/EN (HUB-79)
 - `CHANGELOG` FR/EN et tableau exigence → ticket → test (HUB-85)

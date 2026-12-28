@@ -1,6 +1,6 @@
 # Hubwren : architecture
 
-**Statut : brouillon, aligné sur les décisions du PRD validées le 28 décembre 2026.** Les fondations (sections 2 à 6 et 13) et les serveurs MCP (sections 7 et 8) sont écrits ; le reste décrit une cible. Mêmes conventions que le PRD : sans mention, le contenu vient des tickets ; **[Proposition]** signale un complément à valider.
+**Statut : décrit le code du MVP au 28 décembre 2026.** **[Proposition]** signale un choix de rédaction que les tickets ne tranchaient pas ; il est appliqué dans le code.
 
 ---
 
@@ -49,7 +49,9 @@ lib/
     settings/
     onboarding/
 test/support/          faux ports, contrat LlmProvider
-integration_test/
+test/journeys/         parcours complets, faux service d'IA
+integration_test/      les mêmes parcours sur un téléphone
+tools/ci/              scripts de l'intégration continue
 tools/mcp-test-server/
 docs/adr/
 ```
@@ -282,11 +284,30 @@ Un écran n'importe jamais un fichier de `data/` : `test/architecture_test.dart`
 | Base | Dépôts et migrations |
 | Widget | États de chaque écran |
 | Architecture | Imports interdits dans `domain/`, accès à `callTool` |
-| Bout en bout | Les 8 parcours de HUB-65, avec faux fournisseur d'IA et serveur MCP de test |
+| Bout en bout | Les 8 parcours de HUB-65, avec faux service d'IA et serveur MCP de test |
 
-À chaque pull request : génération, format, analyse, tests, contrôle des traductions, version épinglée de `mcp_dart`, build APK. Branches citées par les tickets : `develop` et `main`.
+**Parcours.** `test/journeys/journeys.dart` les décrit une fois. Ils tournent sur l'ordinateur, avec un coffre simulé, et sur un téléphone ou un émulateur, avec le vrai coffre. Les connexions sont réelles ; seule la destination de l'IA change.
 
-## 15. Ajouter une langue **[Proposition]**
+**À chaque envoi** (`.github/workflows/ci.yml`) : format, code généré, analyse, textes et traductions, tests, couverture du domaine (85 % au moins), failles connues, APK, puis les parcours sur un émulateur Android. Pas de vérification iOS (décision Q5).
+
+## 15. Hors ligne
+
+`networkStateProvider` distingue trois états : en ligne, hors ligne, et « limité » quand plusieurs serveurs de sites différents sont tous injoignables. Ce dernier est une supposition : il informe sans rien bloquer.
+
+Hors ligne, l'historique reste lisible et l'envoi est désactivé avec une explication. Les connexions passent aussitôt « hors ligne », et le retour du réseau les relance.
+
+## 16. Accessibilité
+
+`test/app/quality_test.dart` passe sur tous les écrans principaux : aucun débordement à 200 % en français et en anglais, cibles de 48 dp, boutons nommés, contrastes en clair et en sombre.
+
+À vérifier à la main avec TalkBack, avant chaque version :
+- [ ] Premiers pas et saisie d'une clé
+- [ ] Ajout d'un serveur et test de connexion
+- [ ] Envoi d'un message : la fin de la réponse est annoncée
+- [ ] Demande d'accord : outil, serveur et paramètres lus avant les boutons
+- [ ] Bandeau hors ligne annoncé
+
+## 17. Ajouter une langue **[Proposition]**
 
 1. Créer `app_<code>.arb` avec les mêmes clés que `app_fr.arb`.
 2. Lancer `flutter gen-l10n`.

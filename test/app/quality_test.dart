@@ -342,6 +342,9 @@ void main() {
     tester,
   ) async {
     world.fakes.secrets.values.clear();
+    world.fakes.servers.rows['s'] = world.fakes.servers.rows['s']!.copyWith(
+      secretHeaders: {'Authorization'},
+    );
     await open(tester);
     final container = ProviderScope.containerOf(at(tester, HubwrenApp));
     container.read(routerProvider).go(AppRoutes.conversation('c'));
@@ -353,6 +356,10 @@ void main() {
         .go(AppRoutes.aiProvider(AiProviderType.claude));
     await settle(tester);
     expect(find.textContaining('Créez une clé sur'), findsOneWidget);
+    container.read(routerProvider).go(AppRoutes.server('s'));
+    await settle(tester);
+    expect(find.textContaining('Saisissez-la à nouveau'), findsWidgets);
+    expect(world.client.connections, isEmpty);
     await shut(tester);
   });
 }

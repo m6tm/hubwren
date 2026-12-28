@@ -7,6 +7,14 @@ adb="$ANDROID_HOME/platform-tools/adb"
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 
+# Les machines de GitHub sont jetables et presque pleines : place à l'image
+# Android. Jamais ailleurs.
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+    /opt/hostedtoolcache/CodeQL
+  df -h / | tail -1
+fi
+
 # L'accélération matérielle des machines de GitHub.
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
   sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null

@@ -28,6 +28,7 @@ Un résultat d'outil, une ressource ou la description d'un outil peut contenir u
 ## Les autres risques
 
 - **Fuite de clé** : clés dans le coffre du téléphone, jamais dans la base ni dans les journaux.
+- **Sauvegardes** : ni base ni secrets, voir [ADR 0004](adr/0004-stockage.md).
 - **Écoute du réseau** : `https://` obligatoire, sauf sur le réseau local.
 - **Double exécution** : un appel est noté avant son envoi. S'il est coupé, son issue est dite « inconnue » et l'app ne le relance jamais seule.
 - **App tuée pendant une demande d'accord** : l'appel est annulé, jamais accepté.
@@ -43,3 +44,23 @@ Un résultat d'outil, une ressource ou la description d'un outil peut contenir u
 - Vos messages et les résultats d'outils partent chez le fournisseur d'IA choisi, selon ses conditions.
 - L'app n'empêche pas les captures d'écran.
 - iOS ou Android peut couper une réponse en arrière-plan. L'app garde ce qu'elle a reçu et propose de reprendre.
+
+## Audit du MVP
+
+Fait le 28 décembre 2026 par relecture du code et tests automatiques. **Ce n'est pas un audit indépendant** : personne d'extérieur au développement n'a relu.
+
+| Exigence | Preuve | Reste à faire |
+|---|---|---|
+| SEC-1, aucun secret hors du coffre | `test/journeys` joue huit parcours, puis fouille tous les fichiers de l'app et ses journaux. `key_secrecy_test`, `redactor_test`, `oauth_test` | Sauvegarde d'un vrai téléphone |
+| SEC-2, accord par défaut | `tool_executor_test`, `chat_engine_test`. `architecture_test` : un seul fichier peut appeler un outil | |
+| SEC-3, contenu non fiable | `trapped_server_test` : consigne dans un résultat et dans une description, avec un modèle qui obéit. `untrusted_test` | Essai avec une vraie IA |
+| SEC-4, HTTPS hors réseau local | `url_policy_test`, `app_http_client_test` (redirections comprises), `connection_tester_test` (certificat non reconnu) | |
+| SEC-5, clés d'IA vers le fournisseur seulement | `app_http_client_test` : chaque adaptateur refuse tout autre hôte, même par redirection | |
+
+**Dépendances.** À chaque envoi, `tools/check_vulnerabilities.dart` interroge osv.dev. Licences des 126 paquets : BSD, MIT, Apache 2.0, et MPL 2.0 pour deux paquets propres à Linux, que l'app mobile n'utilise pas.
+
+**Non couvert** : iOS, téléphone débridé ou infecté, et sécurité des serveurs MCP eux-mêmes.
+
+## Signaler une faille
+
+Écrivez en privé à la personne responsable du dépôt, sans ouvrir de ticket public. Une adresse dédiée est à créer avant la publication (HUB-84).
