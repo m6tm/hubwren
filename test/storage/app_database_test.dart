@@ -404,6 +404,29 @@ void main() {
     expect(await conversations.watchAll(limit: 1).first, hasLength(1));
   });
 
+  test('5 000 messages : les derniers s’ouvrent vite, dans l’ordre', () async {
+    ok(await conversations.save(conversation('c')));
+    ok(
+      await messages.saveAll([
+        for (var i = 0; i < 5000; i++)
+          Message(
+            id: 'm$i',
+            conversationId: 'c',
+            role: i.isEven ? MessageRole.user : MessageRole.assistant,
+            createdAt: day.add(Duration(seconds: i)),
+            text: 'message $i ${'mot ' * 50}',
+          ),
+      ]),
+    );
+    final watch = Stopwatch()..start();
+    final last = await messages.watchConversation('c', limit: 60).first;
+    expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
+    expect(last, hasLength(60));
+    expect((last.first.id, last.last.id), ('m4940', 'm4999'));
+    ok(await conversations.delete('c'));
+    expect(await db.select(db.messages).get(), isEmpty);
+  });
+
   test('conversation vierge retirée, les autres gardées', () async {
     ok(await conversations.save(conversation('a')));
     ok(await conversations.save(conversation('b').copyWith(draft: 'x')));

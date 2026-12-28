@@ -4,7 +4,9 @@ import 'package:hubwren/app/app.dart';
 import 'package:hubwren/core/errors/result.dart';
 import 'package:hubwren/features/ai_providers/domain/llm_provider.dart';
 import 'package:hubwren/features/chat/domain/conversation.dart';
+import 'package:hubwren/core/l10n/l10n.dart';
 import 'package:hubwren/features/chat/domain/message.dart';
+import 'package:hubwren/features/chat/presentation/tool_call_card.dart';
 import 'package:hubwren/features/permissions/domain/action_log.dart';
 import 'package:hubwren/features/permissions/domain/tool_rule.dart';
 import 'package:hubwren/features/servers/domain/mcp_client.dart';
@@ -360,6 +362,103 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Aucun outil proposé au modèle.'), findsOneWidget);
       expect(fakes().conversations.rows['c']!.activeServerIds, isEmpty);
+      await shut(tester);
+    });
+
+    testWidgets('carte : chaque état a son texte, résultat à plat', (
+      tester,
+    ) async {
+      const labels = {
+        ToolCallState.awaitingConfirmation: 'Attend votre accord',
+        ToolCallState.running: 'En cours',
+        ToolCallState.done: 'Terminé',
+        ToolCallState.failed: 'Échec',
+        ToolCallState.refused: 'Refusé',
+        ToolCallState.blocked: 'Bloqué',
+        ToolCallState.cancelled: 'Annulé',
+        ToolCallState.unknown: 'Issue inconnue',
+      };
+      for (final MapEntry(key: state, value: label) in labels.entries) {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: fakes().overrides,
+            child: MaterialApp(
+              locale: const Locale('fr'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: ToolCallCard(
+                    ToolCall(
+                      id: 't',
+                      serverId: 's',
+                      serverName: 'Notes',
+                      toolName: 'echo',
+                      arguments: const {'a': 1},
+                      state: state,
+                      result: state == ToolCallState.done
+                          ? const ToolResult('**gras** https://x.example')
+                          : null,
+                    ),
+                    key: ValueKey(state),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining(label), findsOneWidget, reason: '$state');
+        await tester.tap(find.text('echo'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('"a": 1'), findsOneWidget);
+        if (state == ToolCallState.done) {
+          expect(find.text('**gras** https://x.example'), findsOneWidget);
+        }
+        if (state == ToolCallState.unknown) {
+          expect(find.textContaining('a pu être exécuté'), findsOneWidget);
+        }
+      }
+      await shut(tester);
+    });
+
+    testWidgets('confirmation : rang, longs paramètres, hors ligne', (
+      tester,
+    ) async {
+      final body = 'x' * 5000;
+      fakes().llm.replies = [
+        calls([
+          ('Notes__create_note', {'body': body}),
+          ('Notes__echo', const {'text': 'b'}),
+        ]),
+        says('fin'),
+      ];
+      await openChat(tester);
+      await send(tester, 'x');
+      expect(find.text('Autoriser ? (1 sur 2)'), findsOneWidget);
+      expect(
+        find.textContaining('caractères : faites défiler'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<SelectableText>(find.byKey(const Key('approval-arguments')))
+            .data,
+        contains(body),
+      );
+      expect(find.textContaining('l\'appel échouera'), findsNothing);
+      world.client
+        ..connectFailure = const ConnectionLost()
+        ..emit(McpEvent.closed);
+      await ticks(tester, 3);
+      expect(find.textContaining('l\'appel échouera'), findsOneWidget);
+      await tester.tap(find.text('Refuser'));
+      await ticks(tester);
+      expect(find.text('Autoriser ? (2 sur 2)'), findsOneWidget);
+      await tester.tap(find.text('Refuser'));
+      await ticks(tester);
+      expect(find.text('fin'), findsOneWidget);
+      expect(world.client.calls, isEmpty);
       await shut(tester);
     });
 
