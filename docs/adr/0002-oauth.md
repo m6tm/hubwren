@@ -38,6 +38,7 @@ Contre notre serveur de test, de bout en bout : découverte, enregistrement, aut
 ## Règles
 
 - Si l'autorisation se fait sur un autre hôte que le serveur, l'app nomme cet hôte et demande l'accord.
+- Le retour arrive pendant que le navigateur est devant. L'échange du code attend que l'app soit au premier plan : Android peut couper le réseau d'une app en arrière-plan.
 - Le SDK ferme son transport quand une connexion échoue, ce qui perdrait le parcours en cours. L'autorisation a donc son propre transport.
 
 ## Limites

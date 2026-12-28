@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/errors/result.dart';
@@ -9,7 +10,11 @@ import '../../domain/server_auth.dart';
 /// Reçoit le retour OAuth sur une adresse locale du téléphone, permise par la
 /// RFC 8252. Solution provisoire, en attendant un lien HTTPS (ADR 0002).
 class LoopbackAuthorizer implements Authorizer {
-  LoopbackAuthorizer({required this._doneMessage, this._open = _openBrowser});
+  LoopbackAuthorizer({
+    required this._doneMessage,
+    this._open = _openBrowser,
+    this._foreground = _untilForeground,
+  });
 
   static const _path = '/oauth/callback';
   static const _timeout = Duration(minutes: 10);
@@ -20,10 +25,29 @@ class LoopbackAuthorizer implements Authorizer {
 
   final String Function() _doneMessage;
   final Future<bool> Function(Uri url) _open;
+  final Future<void> Function() _foreground;
   HttpServer? _server;
 
   static Future<bool> _openBrowser(Uri url) =>
       launchUrl(url, mode: LaunchMode.externalApplication);
+
+  /// Le retour arrive alors que le navigateur est encore devant. Android peut
+  /// couper le réseau d'une app en arrière-plan : la suite attend son retour.
+  static Future<void> _untilForeground() async {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) return;
+    final resumed = Completer<void>();
+    final listener = AppLifecycleListener(
+      onResume: () {
+        if (!resumed.isCompleted) resumed.complete();
+      },
+    );
+    try {
+      await resumed.future;
+    } finally {
+      listener.dispose();
+    }
+  }
 
   static Uri _uri(int port) => Uri.parse('http://127.0.0.1:$port$_path');
 
@@ -70,7 +94,12 @@ class LoopbackAuthorizer implements Authorizer {
       if (!await _open(authorizationUrl)) {
         give(const UnknownFailure('Navigateur indisponible'));
       }
-      return await result.future;
+      final returned = await result.future;
+      await Future.any([
+        _foreground(),
+        if (cancel != null) cancel.then((_) => throw const Cancelled()),
+      ]);
+      return returned;
     } finally {
       timer.cancel();
       await requests.cancel();

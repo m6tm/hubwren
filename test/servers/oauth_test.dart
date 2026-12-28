@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,23 @@ class FakeBrowser implements Authorizer {
       queryParameters: {...target.queryParameters, ...tamper},
     );
   }
+}
+
+/// Coupe le réseau pour certaines demandes, comme Android en arrière-plan.
+class _Flaky extends http.BaseClient {
+  _Flaky(this._inner, this._cut);
+
+  final http.Client _inner;
+  final bool Function(http.BaseRequest request) _cut;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    if (_cut(request)) throw const SocketException('Failed host lookup');
+    return _inner.send(request);
+  }
+
+  @override
+  void close() => _inner.close();
 }
 
 void main() {
@@ -187,6 +205,23 @@ void main() {
     expect(ok(await oauth.isSignedIn('s1')), false);
   });
 
+  test('réseau absent un instant au retour : l’échange est refait', () async {
+    await start();
+    var cuts = 2;
+    oauth = McpOAuth(
+      secrets: secrets,
+      authorizer: browser,
+      httpClient: () => _Flaky(
+        httpClient(),
+        (request) => request.url.path.contains('token') && cuts-- > 0,
+      ),
+    );
+    ok(await oauth.signIn('s1', server.httpUrl));
+    expect(cuts, -1);
+    expect(browser.opened, 1);
+    expect(ok(await oauth.isSignedIn('s1')), isTrue);
+  });
+
   test('jeton près d’expirer : renouvelé avant l’envoi', () async {
     await start();
     ok(await signIn());
@@ -284,6 +319,26 @@ void main() {
   });
 
   group('retour sur le téléphone', () {
+    test('attend le retour de l’app au premier plan', () async {
+      final front = Completer<void>();
+      final authorizer = LoopbackAuthorizer(
+        doneMessage: () => 'fini',
+        open: (_) async => true,
+        foreground: () => front.future,
+      );
+      final redirect = await authorizer.prepareRedirect();
+      Uri? returned;
+      final done = authorizer
+          .authorize(Uri.parse('https://x.example'))
+          .then((uri) => returned = uri);
+      final page = await http.get(redirect.replace(query: 'code=c&state=s'));
+      expect(page.body, 'fini');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(returned, isNull);
+      front.complete();
+      expect((await done).queryParameters['code'], 'c');
+    });
+
     test('garde le même port, et l’annulation libère l’attente', () async {
       final authorizer = LoopbackAuthorizer(
         doneMessage: () => 'fini',

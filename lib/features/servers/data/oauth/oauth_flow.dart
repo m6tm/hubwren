@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:mcp_dart/mcp_dart.dart' as sdk;
 
 import '../../../../core/errors/result.dart';
+import '../../../../core/network/network_exception.dart';
 import '../../domain/server_auth.dart';
 import 'oauth_credentials.dart';
 
@@ -228,6 +229,39 @@ class _Witness extends http.BaseClient {
     return OAuthClientNeeded(detail);
   }
 
+  /// Au retour du navigateur, le réseau peut mettre un instant à revenir. Une
+  /// demande qui n'a pas pu partir est refaite : la perdre obligerait à tout
+  /// recommencer.
+  Future<http.StreamedResponse> _send(http.BaseRequest request) async {
+    for (final delay in _retryDelays) {
+      final again = request is http.Request ? _copy(request) : null;
+      try {
+        return await _inner.send(request);
+      } catch (error) {
+        final unsent = switch (networkFailure(error)) {
+          NetworkOffline() || HostUnreachable() => true,
+          _ => false,
+        };
+        if (again == null || !unsent) rethrow;
+        request = again;
+      }
+      await Future<void>.delayed(delay);
+    }
+    return _inner.send(request);
+  }
+
+  static const _retryDelays = [
+    Duration(milliseconds: 500),
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+  ];
+
+  static http.Request _copy(http.Request from) =>
+      http.Request(from.method, from.url)
+        ..followRedirects = from.followRedirects
+        ..headers.addAll(from.headers)
+        ..bodyBytes = from.bodyBytes;
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     var registering = false;
@@ -253,7 +287,7 @@ class _Witness extends http.BaseClient {
     }
     final http.StreamedResponse response;
     try {
-      response = await _inner.send(request);
+      response = await _send(request);
     } catch (error) {
       networkError ??= error;
       rethrow;
