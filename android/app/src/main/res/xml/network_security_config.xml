@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Vaut pour le code natif seulement. Le réseau de Dart ne lit pas ce fichier,
      et Android n'y accepte pas de plages d'adresses : le contrôle du réseau
-     local est dans lib/core/network/url_policy.dart. -->
+     local est dans lib/core/domain/url_policy.dart. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
 </network-security-config>
