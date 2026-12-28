@@ -27,7 +27,7 @@ Un port `LlmProvider` rend un flux d'événements terminé par `LlmDone` ou `Llm
 
 ## Pas encore vérifié
 
-Le refus d'une clé fausse a été vérifié sur les vrais services de Claude et de Gemini. Aucune vraie réponse n'a été obtenue, faute de clé : les tests utilisent des réponses simulées, écrites d'après les SDK officiels et la documentation. Les pages de documentation d'OpenAI et de Google n'étaient pas lisibles depuis l'environnement de développement ; leurs résumés de recherche ont servi. À valider avec de vraies clés :
+Le refus d'une clé fausse a été vérifié sur les trois vrais services. Aucune vraie réponse n'a été obtenue, faute de clé : les tests utilisent des réponses simulées, écrites d'après les SDK officiels et la documentation. Les pages de documentation d'OpenAI et de Google n'étaient pas lisibles depuis l'environnement de développement ; leurs résumés de recherche ont servi. À valider avec de vraies clés :
 
 - une conversation avec outil sur chaque fournisseur, puis un changement de fournisseur en cours de route ;
 - la signature de secours de Gemini pour un appel venu d'un autre modèle ;
