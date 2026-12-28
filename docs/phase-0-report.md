@@ -16,6 +16,7 @@ Rien de bloquant trouvé dans le code. Hubwren se connecte à de vrais serveurs 
 | Parcours OAuth complet et retours falsifiés | Oui, serveur de test |
 | Confirmation, refus, erreurs d'outil, arrêt à 10 échanges | Oui, modèle simulé |
 | Écran de prototype : connexion, liste, appel | Oui, test automatisé |
+| Compilation Android (arm64, Android 7.0 minimum) | Oui, 18,8 Mo ; pas encore lancée sur un appareil |
 
 Connexion aux serveurs publics, une mesure chacun depuis un centre de données : 556, 966 et 854 ms. Ces durées ne valent pas pour un réseau mobile.
 
