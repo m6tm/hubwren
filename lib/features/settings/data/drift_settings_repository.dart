@@ -12,6 +12,8 @@ class DriftSettingsRepository implements SettingsRepository {
 
   static const _onboarding = 'onboarding';
 
+  static const _appLock = 'app_lock';
+
   final AppDatabase _db;
 
   @override
@@ -40,6 +42,14 @@ class DriftSettingsRepository implements SettingsRepository {
   @override
   Future<Result<void>> writeOnboarding(OnboardingStage stage) =>
       guardDatabase(() => _write(_onboarding, stage.name));
+
+  @override
+  Future<Result<bool>> readAppLock() =>
+      guardDatabase(() async => await _read(_appLock) != null);
+
+  @override
+  Future<Result<void>> writeAppLock({required bool enabled}) =>
+      guardDatabase(() => _write(_appLock, enabled ? 'on' : null));
 
   Future<String?> _read(String name) =>
       (_db.select(_db.settings)..where((t) => t.name.equals(name)))

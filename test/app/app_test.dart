@@ -22,6 +22,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.scrollUntilVisible(
+      find.text(text),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.text(text));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(text));
+  }
+
   Finder tab(String label) =>
       find.descendant(of: find.byType(GlassNavBar), matching: find.text(label));
 
@@ -50,10 +61,10 @@ void main() {
     await start(tester, const Locale('fr'));
     await tester.tap(tab('Réglages'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('English'));
+    await tapText(tester, 'English');
     await tester.pumpAndSettle();
     expect(tab('Settings'), findsOneWidget);
-    await tester.tap(find.text('Phone language'));
+    await tapText(tester, 'Phone language');
     await tester.pumpAndSettle();
     expect(tab('Réglages'), findsOneWidget);
   });
@@ -70,7 +81,7 @@ void main() {
     await start(tester, const Locale('fr'));
     await tester.tap(tab('Réglages'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('English'));
+    await tapText(tester, 'English');
     await tester.pumpAndSettle();
     expect(fakes.settings.language, 'en');
 
@@ -88,7 +99,7 @@ void main() {
     expect(find.text('No conversations yet.'), findsOneWidget);
     await tester.tap(tab('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Phone language'));
+    await tapText(tester, 'Phone language');
     await tester.pumpAndSettle();
     expect(fakes.settings.language, isNull);
   });
@@ -100,7 +111,7 @@ void main() {
     await tester.tap(tab('Réglages'));
     await tester.pumpAndSettle();
     fakes.settings.failure = const DatabaseFailure();
-    await tester.tap(find.text('English'));
+    await tapText(tester, 'English');
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
   });

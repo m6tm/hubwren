@@ -18,4 +18,9 @@ abstract interface class SettingsRepository {
   Future<Result<OnboardingStage>> readOnboarding();
 
   Future<Result<void>> writeOnboarding(OnboardingStage stage);
+
+  /// L'app demande l'empreinte ou le code du téléphone pour s'ouvrir.
+  Future<Result<bool>> readAppLock();
+
+  Future<Result<void>> writeAppLock({required bool enabled});
 }

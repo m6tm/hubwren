@@ -11,10 +11,12 @@ class StartupData {
   const StartupData({
     required this.languageCode,
     this.onboarding = OnboardingStage.done,
+    this.appLock = false,
   });
 
   final String? languageCode;
   final OnboardingStage onboarding;
+  final bool appLock;
 }
 
 /// Ouvre la base et lit les préférences. Échoue avec un [AppFailure].
@@ -25,9 +27,15 @@ final startupProvider = FutureProvider<StartupData>(
     final settings = ref.watch(settingsRepositoryProvider);
     await _tidy(ref);
     final onboarding = await settings.readOnboarding();
+    final appLock = switch (await settings.readAppLock()) {
+      Ok(:final value) => value,
+      // Dans le doute, l'app ne s'ouvre pas sans verrou.
+      Err(:final failure) => throw failure,
+    };
     return switch (await settings.readLanguage()) {
       Ok(:final value) => StartupData(
         languageCode: value,
+        appLock: appLock,
         onboarding: switch (onboarding) {
           Ok(:final value) => value,
           Err() => OnboardingStage.done,

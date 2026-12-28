@@ -1,7 +1,7 @@
 name: hubwren
 description: "Client MCP mobile."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.4
@@ -20,6 +20,9 @@ dependencies:
   go_router: ^18.2.1
   http: ^1.7.0
   intl: ^0.20.3
+  local_auth: ^3.0.4
+  local_auth_android: ^2.4.0
+  local_auth_darwin: ^2.2.0
   markdown: ^7.3.0
   material_ui: ^1.1.0
   mcp_dart: 2.4.5

@@ -1,5 +1,6 @@
 package ink.microminds.hubwren
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// La fenêtre d'empreinte du système exige une FragmentActivity.
+class MainActivity : FlutterFragmentActivity()

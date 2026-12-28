@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:hubwren/app/di/domain_providers.dart';
 import 'package:hubwren/core/domain/connectivity.dart';
+import 'package:hubwren/core/domain/device_auth.dart';
 import 'package:hubwren/core/domain/fold_text.dart';
 import 'package:hubwren/core/domain/secret.dart';
 import 'package:hubwren/core/domain/secret_store.dart';
@@ -27,6 +28,7 @@ import 'fake_llm_provider.dart';
 class Fakes {
   final settings = FakeSettingsRepository();
   final secrets = FakeSecretStore();
+  final deviceAuth = FakeDeviceAuth();
   final servers = FakeServerRepository();
   late final aiProviders = FakeAiProviderRepository()..secrets = secrets;
   final llm = FakeLlmProvider();
@@ -46,6 +48,7 @@ class Fakes {
   late final overrides = [
     settingsRepositoryProvider.overrideWithValue(settings),
     secretStoreProvider.overrideWithValue(secrets),
+    deviceAuthProvider.overrideWithValue(deviceAuth),
     serverRepositoryProvider.overrideWithValue(servers),
     aiProviderRepositoryProvider.overrideWithValue(aiProviders),
     llmProviderFactoryProvider.overrideWithValue((_) => llm),
@@ -88,6 +91,19 @@ class FakeSettingsRepository with CanFail implements SettingsRepository {
   Future<Result<void>> writeOnboarding(OnboardingStage stage) =>
       attempt(() => onboarding = stage);
 
+  bool appLock = false;
+  AppFailure? appLockFailure;
+
+  @override
+  Future<Result<bool>> readAppLock() async => switch (appLockFailure) {
+    final failure? => Err(failure),
+    null => await attempt(() => appLock),
+  };
+
+  @override
+  Future<Result<void>> writeAppLock({required bool enabled}) =>
+      attempt(() => appLock = enabled);
+
   int? retentionDays;
 
   @override
@@ -96,6 +112,21 @@ class FakeSettingsRepository with CanFail implements SettingsRepository {
   @override
   Future<Result<void>> writeLogRetentionDays(int? days) =>
       attempt(() => retentionDays = days);
+}
+
+class FakeDeviceAuth implements DeviceAuth {
+  DeviceAuthOutcome outcome = DeviceAuthOutcome.granted;
+  int asked = 0;
+
+  @override
+  Future<DeviceAuthOutcome> ask({
+    required String title,
+    required String reason,
+    required String cancel,
+  }) async {
+    asked++;
+    return outcome;
+  }
 }
 
 class FakeSecretStore with CanFail implements SecretStore {

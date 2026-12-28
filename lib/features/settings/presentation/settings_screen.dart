@@ -9,10 +9,30 @@ import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/presentation/common.dart';
 import '../../../core/presentation/glass.dart';
+import 'app_lock.dart';
 import 'locale_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
+
+  static Future<void> _changeLock(
+    BuildContext context,
+    WidgetRef ref,
+    bool enabled,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final result = await ref
+        .read(appLockProvider.notifier)
+        .change(l10n, enabled: enabled);
+    final message = switch (result) {
+      Ok(:final value) => describeAuth(value, l10n),
+      Err(:final failure) => describe(failure, l10n).message,
+    };
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,6 +73,13 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: Text(l10n.permissionsSubtitle),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.go(AppRoutes.permissions),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.fingerprint),
+                  title: Text(l10n.lockTitle),
+                  subtitle: Text(l10n.lockSubtitle),
+                  value: ref.watch(appLockProvider),
+                  onChanged: (enabled) => _changeLock(context, ref, enabled),
                 ),
               ],
             ),

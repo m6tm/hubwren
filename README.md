@@ -58,3 +58,9 @@ Aucun texte visible n'est écrit dans le code. Ils sont dans `lib/core/l10n/app_
 - [Essai réel d'une journée](docs/essai-reel.md)
 
 Le suivi se fait dans Jira, projet HUB.
+
+## Publier une version
+
+1. Même numéro dans `pubspec.yaml` et `lib/core/app_info.dart`.
+2. Recréer `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) à partir de la clé de publication. Elle n'est pas dans le dépôt : **perdue, plus aucune mise à jour ne s'installe par-dessus l'app**.
+3. `flutter build apk --release --target-platform android-arm,android-arm64`

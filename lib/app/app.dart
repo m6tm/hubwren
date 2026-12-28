@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/errors/failure_text.dart';
 import '../core/errors/result.dart';
 import '../core/l10n/l10n.dart';
+import '../features/settings/presentation/app_lock.dart';
 import '../features/settings/presentation/locale_controller.dart';
 import 'di/data_providers.dart';
 import 'router.dart';
@@ -66,6 +67,7 @@ class _HubwrenAppState extends ConsumerState<HubwrenApp> {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: ref.watch(routerProvider),
+          builder: (_, child) => AppLockGate(ready: !_splash, child: child!),
         ),
       ),
     };

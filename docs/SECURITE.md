@@ -28,6 +28,7 @@ Un résultat d'outil, une ressource ou la description d'un outil peut contenir u
 ## Les autres risques
 
 - **Fuite de clé** : clés dans le coffre du téléphone, jamais dans la base ni dans les journaux.
+- **Téléphone prêté ou posé déverrouillé** : verrouillage de l'app en option (`app_lock.dart`), vérifié par le téléphone. L'activer et le retirer le demandent aussi.
 - **Sauvegardes** : ni base ni secrets, voir [ADR 0004](adr/0004-stockage.md).
 - **Écoute du réseau** : `https://` obligatoire, sauf sur le réseau local.
 - **Double exécution** : un appel est noté avant son envoi. S'il est coupé, son issue est dite « inconnue » et l'app ne le relance jamais seule.
@@ -42,7 +43,8 @@ Un résultat d'outil, une ressource ou la description d'un outil peut contenir u
 - Le journal masque les secrets qu'il **reconnaît**. Une clé de forme inhabituelle peut y rester.
 - Le texte des conversations et les paramètres de leurs outils sont enregistrés tels quels dans l'app, sans chiffrement propre à Hubwren.
 - Vos messages et les résultats d'outils partent chez le fournisseur d'IA choisi, selon ses conditions.
-- L'app n'empêche pas les captures d'écran.
+- L'app n'empêche pas les captures d'écran, et l'aperçu des apps récentes peut montrer le dernier écran, même verrouillée.
+- Le verrouillage de l'app est une porte, pas un chiffrement : il ne protège pas d'un téléphone débridé. Le code du téléphone suffit à l'ouvrir.
 - iOS ou Android peut couper une réponse en arrière-plan. L'app garde ce qu'elle a reçu et propose de reprendre.
 
 ## Audit du MVP

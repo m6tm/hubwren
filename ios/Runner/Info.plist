@@ -7,6 +7,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Hubwren checks that it's you before it opens, if you turn on the app lock.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Hubwren connects to the MCP servers you add on your local network.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

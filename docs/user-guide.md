@@ -47,6 +47,10 @@ Settings → Permissions: tools always allowed, blocked tools, and a log of ever
 
 Hubwren retries by itself. You can keep chatting without its tools, or open its page and try again.
 
+## Lock the app
+
+Settings → Lock the app. Hubwren then asks for the fingerprint, face or phone code when it opens, and again after a minute away. The phone does the checking: Hubwren never receives your fingerprint.
+
 ## Your data
 
 - Conversations and the log stay on the phone. Your keys are in its secure storage.

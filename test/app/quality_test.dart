@@ -352,6 +352,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.ensureVisible(find.text('Revoir les premiers pas'));
+      await settle(tester);
       await tester.tap(find.text('Revoir les premiers pas'));
       await settle(tester);
       expect(find.text('Bienvenue dans Hubwren'), findsOneWidget);

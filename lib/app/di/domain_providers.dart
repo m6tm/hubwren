@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/domain/connectivity.dart';
+import '../../core/domain/device_auth.dart';
 import '../../core/domain/secret.dart';
 import '../../core/domain/secret_store.dart';
 import '../../core/errors/result.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/network/device_connectivity.dart';
+import '../../core/security/local_device_auth.dart';
 import '../../core/storage/device_secret_store.dart';
 import '../../features/ai_providers/data/claude_provider.dart';
 import '../../features/ai_providers/data/drift_ai_provider_repository.dart';
@@ -47,6 +49,8 @@ import 'data_providers.dart';
 final secretStoreProvider = Provider<SecretStore>(
   (ref) => const DeviceSecretStore(),
 );
+
+final deviceAuthProvider = Provider<DeviceAuth>((ref) => LocalDeviceAuth());
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => DriftSettingsRepository(ref.watch(databaseProvider)),

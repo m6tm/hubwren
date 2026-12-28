@@ -47,6 +47,10 @@ Réglages → Autorisations : outils toujours autorisés, outils bloqués, et jo
 
 Hubwren réessaie seul. Vous pouvez continuer à discuter sans ses outils, ou ouvrir sa fiche et toucher « Réessayer ».
 
+## Verrouiller l'app
+
+Réglages → Verrouiller l'app. Hubwren demande alors l'empreinte, le visage ou le code du téléphone à l'ouverture, puis après une minute d'absence. C'est le téléphone qui vérifie : Hubwren ne reçoit jamais votre empreinte.
+
 ## Vos données
 
 - Conversations et journal restent sur le téléphone. Vos clés sont dans son coffre.
