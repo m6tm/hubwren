@@ -1,7 +1,14 @@
 import '../l10n/l10n.dart';
 import 'app_failure.dart';
 
-enum FailureAction { retry, openSettings, checkUrl, signIn }
+enum FailureAction {
+  retry,
+  openSettings,
+  checkUrl,
+  signIn,
+  changeModel,
+  newConversation,
+}
 
 /// Message à montrer pour un échec, et ce que l'utilisateur peut faire.
 class FailureText {
@@ -17,6 +24,8 @@ FailureText describe(AppFailure failure, AppLocalizations l10n) {
   const settings = FailureAction.openSettings;
   const url = FailureAction.checkUrl;
   const signIn = FailureAction.signIn;
+  const changeModel = FailureAction.changeModel;
+  const newConversation = FailureAction.newConversation;
   return switch (failure) {
     NetworkOffline() => FailureText(l10n.errorOffline, retry),
     RequestTimeout() => FailureText(l10n.errorTimeout, retry),
@@ -49,9 +58,10 @@ FailureText describe(AppFailure failure, AppLocalizations l10n) {
     McpProtocolError() => FailureText(l10n.errorMcpProtocol, url),
     McpTransportUnknown() => FailureText(l10n.errorMcpTransport, url),
     AiKeyInvalid() => FailureText(l10n.errorAiKey, settings),
-    AiModelUnknown() => FailureText(l10n.errorAiModel, settings),
-    AiContextTooLong() => FailureText(l10n.errorAiContext),
-    AiRequestInvalid() => FailureText(l10n.errorAiRequest),
+    AiQuotaExceeded() => FailureText(l10n.errorAiQuota, changeModel),
+    AiModelUnknown() => FailureText(l10n.errorAiModel, changeModel),
+    AiContextTooLong() => FailureText(l10n.errorAiContext, newConversation),
+    AiRequestInvalid() => FailureText(l10n.errorAiRequest, changeModel),
     VaultUnavailable() => FailureText(l10n.errorVaultUnavailable, retry),
     VaultUnreadable() => FailureText(l10n.errorVaultUnreadable, settings),
     DatabaseFailure() => FailureText(l10n.errorDatabase, retry),
@@ -66,5 +76,7 @@ extension FailureActionLabel on FailureAction {
     FailureAction.openSettings => l10n.actionOpenSettings,
     FailureAction.checkUrl => l10n.actionCheckUrl,
     FailureAction.signIn => l10n.actionSignIn,
+    FailureAction.changeModel => l10n.actionChangeModel,
+    FailureAction.newConversation => l10n.actionNewConversation,
   };
 }

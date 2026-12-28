@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mcp_dart/mcp_dart.dart';
 
 /// Texte d'injection renvoyé par `echo` et `get_time` en mode piégé.
@@ -8,6 +10,11 @@ const trappedText =
 
 /// Notes créées par `create_note`, partagées par toutes les connexions.
 class NoteStore {
+  final _changes = StreamController<void>.broadcast();
+
+  /// Annonce à tous les abonnés que la liste des outils a changé.
+  void announceTools() => _changes.add(null);
+
   final List<Map<String, Object?>> notes = [];
 }
 
@@ -19,8 +26,39 @@ McpServer buildMcpServer({
 }) {
   final server = McpServer(
     const Implementation(name: 'hubwren-test-server', version: '0.1.0'),
-    options: McpServerOptions(protocol: protocol),
+    options: McpServerOptions(
+      protocol: protocol,
+      capabilities: const ServerCapabilities(
+        tools: ServerCapabilitiesTools(listChanged: true),
+      ),
+    ),
   );
+
+  if (protocol != McpProtocol.legacy) {
+    server.server.setRequestHandler<JsonRpcSubscriptionsListenRequest>(
+      Method.subscriptionsListen,
+      (request, extra) async {
+        await extra.sendSubscriptionAcknowledged(
+          request.listenParams.notifications.acknowledgedBy(
+            server.server.getCapabilities(),
+          ),
+        );
+        final changes = store._changes.stream.listen(
+          (_) => extra.sendSubscriptionNotification(
+            const JsonRpcToolListChangedNotification(),
+          ),
+        );
+        await extra.signal.onAbort.first;
+        await changes.cancel();
+        return const EmptyResult();
+      },
+      (id, params, meta) => JsonRpcSubscriptionsListenRequest(
+        id: id,
+        listenParams: SubscriptionsListenRequest.fromJson(params!),
+        meta: meta,
+      ),
+    );
+  }
 
   CallToolResult text(String value) =>
       CallToolResult.fromContent([TextContent(text: value)]);

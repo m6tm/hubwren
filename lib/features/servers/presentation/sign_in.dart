@@ -7,7 +7,7 @@ import '../../../app/di/domain_providers.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
 import '../domain/mcp_server.dart';
-import 'common.dart';
+import '../../../core/presentation/common.dart';
 
 /// Connexion d'un compte par le navigateur, puis connexion au serveur.
 Future<void> signIn(

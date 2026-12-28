@@ -29,7 +29,7 @@ abstract final class Redactor {
     caseSensitive: false,
   );
   static final _knownKey = RegExp(
-    r'\b(?:sk-[A-Za-z0-9_-]{6,}|AIza[A-Za-z0-9_-]{6,}|gh[pousr]_[A-Za-z0-9]{6,}|'
+    r'\b(?:sk-[A-Za-z0-9_-]{6,}|AIza[A-Za-z0-9_-]{6,}|AQ\.[A-Za-z0-9_-]{6,}|gh[pousr]_[A-Za-z0-9]{6,}|'
     r'github_pat_[A-Za-z0-9_]{6,}|xox[a-z]-[A-Za-z0-9-]{6,})',
   );
 

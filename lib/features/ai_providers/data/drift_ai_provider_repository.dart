@@ -3,6 +3,8 @@ import '../../../core/errors/result.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../core/storage/guard.dart';
 import '../domain/ai_provider_config.dart';
+import '../domain/llm_model.dart';
+import 'model_catalog_json.dart';
 
 class DriftAiProviderRepository implements AiProviderRepository {
   const DriftAiProviderRepository(this._db, this._secrets);
@@ -11,17 +13,56 @@ class DriftAiProviderRepository implements AiProviderRepository {
   final SecretStore _secrets;
 
   @override
-  Stream<List<AiProviderConfig>> watchAll() => _db
-      .select(_db.aiProviders)
-      .map(
-        (row) => AiProviderConfig(
-          type: row.type,
-          defaultModel: row.defaultModel,
-          lastTestedAt: row.lastTestedAt,
-        ),
-      )
-      .watch()
-      .guarded();
+  Stream<List<AiProviderConfig>> watchAll() =>
+      _db.select(_db.aiProviders).map(_fromRow).watch().guarded();
+
+  static AiProviderConfig _fromRow(AiProviderRow row) => AiProviderConfig(
+    type: row.type,
+    defaultModel: row.defaultModel,
+    lastTestedAt: row.lastTestedAt,
+  );
+
+  @override
+  Future<Result<AiProviderConfig?>> find(AiProviderType type) => guardDatabase(
+    () => (_db.select(
+      _db.aiProviders,
+    )..where((t) => t.type.equalsValue(type))).map(_fromRow).getSingleOrNull(),
+  );
+
+  @override
+  Future<Result<ModelCatalog?>> readCatalog(AiProviderType type) =>
+      guardDatabase(
+        () =>
+            (_db.select(_db.modelCatalogs)
+                  ..where((t) => t.type.equalsValue(type)))
+                .map(
+                  (row) => ModelCatalog(
+                    decodeModels(row.content['models']! as List<Object?>),
+                    row.fetchedAt,
+                  ),
+                )
+                .getSingleOrNull(),
+      );
+
+  @override
+  Future<Result<void>> saveCatalog(
+    AiProviderType type,
+    ModelCatalog? catalog,
+  ) => guardDatabase(
+    () => catalog == null
+        ? (_db.delete(
+            _db.modelCatalogs,
+          )..where((t) => t.type.equalsValue(type))).go()
+        : _db
+              .into(_db.modelCatalogs)
+              .insertOnConflictUpdate(
+                ModelCatalogRow(
+                  type: type,
+                  content: {'models': encodeModels(catalog.models)},
+                  fetchedAt: catalog.fetchedAt!,
+                ).toCompanion(false),
+              ),
+  );
 
   @override
   Future<Result<void>> save(AiProviderConfig config) => guardDatabase(

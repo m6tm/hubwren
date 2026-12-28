@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -119,10 +120,16 @@ void main() {
     addTearDown(server.close);
     server.listen((_) {});
     final events = <TestEvent>[];
+    final connecting = Completer<void>();
     final running = tester
         .run(McpEndpoint(url: Uri.parse('http://127.0.0.1:${server.port}/')))
-        .listen(events.add);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+        .listen((event) {
+          events.add(event);
+          if (event case TestStarted(step: TestStep.protocol)) {
+            connecting.complete();
+          }
+        });
+    await connecting.future;
     await running.cancel();
     await Future<void>.delayed(const Duration(milliseconds: 1200));
     expect(events.whereType<TestFailed>(), isEmpty);

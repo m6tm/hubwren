@@ -459,5 +459,108 @@
   "promptArgumentMissing": "Ce champ est obligatoire.",
   "promptFromUser": "Utilisateur",
   "promptFromAssistant": "Assistant",
-  "promptNotText": "Ce contenu n'est pas du texte."
+  "promptNotText": "Ce contenu n'est pas du texte.",
+  "errorAiQuota": "Crédit épuisé ou plafond de dépenses atteint chez ce fournisseur.",
+  "actionChangeModel": "Choisir un autre modèle",
+  "actionNewConversation": "Nouvelle conversation",
+  "aiTitle": "Fournisseurs d'IA",
+  "aiSubtitle": "Vos clés et vos modèles",
+  "aiIntro": "Hubwren utilise vos propres clés. Elles restent dans le coffre de ce téléphone et partent directement chez le fournisseur choisi, sans passer par nous.",
+  "aiKeyMissing": "Aucune clé",
+  "aiKeySaved": "Clé enregistrée",
+  "aiKeyEnding": "Clé enregistrée, finit par {end}",
+  "@aiKeyEnding": {
+    "placeholders": {
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyTested": "Clé enregistrée, testée le {date}",
+  "@aiKeyTested": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyField": "Clé API {provider}",
+  "@aiKeyField": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyWhere": "Créez une clé sur {site}, puis collez-la ici.",
+  "@aiKeyWhere": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyPaste": "Coller",
+  "aiKeySaveTest": "Enregistrer et tester",
+  "aiKeySaveOnly": "Enregistrer sans tester",
+  "aiKeyAdd": "Ajouter une clé",
+  "aiKeyReplace": "Remplacer la clé",
+  "aiKeyDelete": "Supprimer la clé",
+  "aiKeyDeleteTitle": "Supprimer la clé {provider} ?",
+  "@aiKeyDeleteTitle": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyDeleteBody": "Elle sera effacée de ce téléphone. Vos conversations sont gardées, mais ce fournisseur ne sera plus utilisable. Pour l'annuler partout, supprimez-la aussi chez le fournisseur.",
+  "aiKeyUnusable": "Cette clé contient des caractères impossibles. Copiez-la à nouveau.",
+  "aiKeyShort": "Cette clé semble incomplète.",
+  "aiKeyStart": "Cette clé ne ressemble pas à une clé {provider}. Vous pouvez quand même l'enregistrer.",
+  "@aiKeyStart": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTest": "Tester la clé",
+  "aiTestStop": "Arrêter le test",
+  "aiTestRunning": "Test en cours…",
+  "aiTestNotice": "Le test ne consomme pas de crédit. Il ne vérifie pas votre solde.",
+  "aiTestOk": "Clé acceptée.",
+  "aiHintKey": "Vérifiez que la clé est entière et toujours active chez le fournisseur.",
+  "aiHintQuota": "Vérifiez votre crédit et vos plafonds chez le fournisseur, ou utilisez-en un autre.",
+  "aiHintNetwork": "Vérifiez votre connexion, puis réessayez.",
+  "aiHintDown": "Le problème vient du fournisseur. Réessayez dans quelques minutes.",
+  "aiDefaultModel": "Modèle par défaut",
+  "aiModelsTitle": "Modèles {provider}",
+  "@aiModelsTitle": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiModelsBuiltIn": "Liste de secours. La liste complète n'a pas pu être lue.",
+  "aiModelsAt": "Liste du {date}",
+  "@aiModelsAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aiToolsUnknown": "Utilisation des outils non garantie",
+  "aiModelGone": "« {model} » n'est plus proposé. Choisissez un autre modèle.",
+  "@aiModelGone": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "aiModelSearch": "Rechercher un modèle",
+  "aiModelNoMatch": "Aucun modèle ne correspond."
 }

@@ -1,5 +1,6 @@
 import '../../../core/domain/value_object.dart';
 import '../../../core/errors/result.dart';
+import 'llm_model.dart';
 
 enum AiProviderType { claude, openai, gemini }
 
@@ -33,6 +34,14 @@ abstract interface class AiProviderRepository {
 
   Future<Result<void>> save(AiProviderConfig config);
 
-  /// Supprime aussi la clé.
+  Future<Result<AiProviderConfig?>> find(AiProviderType type);
+
+  /// Dernière liste de modèles lue chez le fournisseur.
+  Future<Result<ModelCatalog?>> readCatalog(AiProviderType type);
+
+  /// `null` pour l'oublier.
+  Future<Result<void>> saveCatalog(AiProviderType type, ModelCatalog? catalog);
+
+  /// Supprime aussi la clé et la liste des modèles.
   Future<Result<void>> delete(AiProviderType type);
 }

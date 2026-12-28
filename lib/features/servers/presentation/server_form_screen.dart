@@ -9,7 +9,7 @@ import '../../../core/l10n/l10n.dart';
 import '../domain/mcp_client.dart';
 import '../domain/mcp_server.dart';
 import '../domain/server_draft.dart';
-import 'common.dart';
+import '../../../core/presentation/common.dart';
 import 'connection_test_panel.dart';
 import 'server_sessions.dart';
 

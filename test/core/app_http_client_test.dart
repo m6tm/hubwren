@@ -9,6 +9,8 @@ import 'package:hubwren/core/errors/result.dart';
 import 'package:hubwren/core/network/app_http_client.dart';
 import 'package:hubwren/core/network/network_exception.dart';
 import 'package:hubwren/features/ai_providers/data/claude_provider.dart';
+import 'package:hubwren/features/ai_providers/data/gemini_provider.dart';
+import 'package:hubwren/features/ai_providers/data/openai_provider.dart';
 import 'package:hubwren/features/ai_providers/domain/llm_provider.dart';
 
 Matcher failsWith<T extends AppFailure>() => throwsA(
@@ -99,24 +101,31 @@ void main() {
     expect(sent.map((r) => r.url.host), ['a.example']);
   });
 
-  test('Claude n’est joint que sur son hôte officiel', () async {
-    final provider = ClaudeProvider(
-      apiKey: const Secret('sk-test'),
-      client: MockClient((request) async {
-        sent.add(request);
-        return http.Response(
-          '',
-          302,
-          headers: {'location': 'https://vol.example/'},
-        );
-      }),
-    );
-    await provider
-        .send(const LlmRequest(messages: [LlmUserMessage('a')]))
-        .toList();
-    expect(ClaudeProvider.officialHosts, {'api.anthropic.com'});
-    expect(sent.map((r) => r.url.host), ['api.anthropic.com']);
-  });
+  for (final (name, create, host) in [
+    ('Claude', ClaudeProvider.new, 'api.anthropic.com'),
+    ('OpenAI', OpenAiProvider.new, 'api.openai.com'),
+    ('Gemini', GeminiProvider.new, 'generativelanguage.googleapis.com'),
+  ]) {
+    test('$name n’est joint que sur son hôte officiel', () async {
+      final provider = create(
+        readKey: () async => const Ok(Secret('cle-secrete')),
+        client: MockClient((request) async {
+          sent.add(request);
+          return http.Response(
+            '',
+            302,
+            headers: {'location': 'https://vol.example/'},
+          );
+        }),
+      );
+      await provider
+          .send(const LlmRequest(model: 'm', messages: [LlmUserMessage('a')]))
+          .toList();
+      expect(await provider.listModels(), isA<Err<Object?>>());
+      expect(sent.map((r) => r.url.host), [host, host]);
+      expect(sent.map((r) => '${r.url}').join(), isNot(contains('cle-secr')));
+    });
+  }
 
   test('délai dépassé, annulation, serveur absent', () async {
     final server = await HttpServer.bind('127.0.0.1', 0);

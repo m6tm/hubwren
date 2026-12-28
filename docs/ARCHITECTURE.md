@@ -70,13 +70,14 @@ docs/adr/
 | `ActionLogEntry` | outil, serveur, paramètres, résultat, durée, origine, décision, date | SQLite |
 | `ServerGroup` (V2) | nom, serveurs ordonnés | SQLite |
 
-Tables du MVP : `servers`, `ai_providers`, `conversations`, `messages`, `tool_rules`, `action_log`, `settings`, plus la liaison conversation ↔ serveurs actifs.
+Tables du MVP : `servers`, `server_catalogs`, `ai_providers`, `model_catalogs`, `conversations`, `messages`, `tool_rules`, `action_log`, `settings`, plus la liaison conversation ↔ serveurs actifs.
 
 **Champs demandés par des tickets mais absents des entités de HUB-18 [Proposition : les ajouter]**
 - `Conversation` : épinglée (HUB-49), brouillon (HUB-50).
 - `ToolRule` : date de création (HUB-59), empreinte du schéma approuvé et état invalidé (HUB-54).
 - `AiProviderConfig` : date du dernier test réussi (HUB-43).
 - `server_catalogs` : derniers outils, ressources et prompts connus, pour l'affichage hors ligne (HUB-34). Fait, base en version 2.
+- `model_catalogs` : dernière liste de modèles de chaque fournisseur (HUB-44). Fait, base en version 3.
 
 ### Ports
 
@@ -158,6 +159,8 @@ Le transport trouvé est mémorisé, et cherché à nouveau s'il ne répond plus
 
 Un appel d'outil interrompu n'est jamais rejoué. Seule exception, sans risque : une requête refusée par une erreur 401, donc non traitée, repart avec un jeton renouvelé.
 
+**Changements annoncés par le serveur.** Depuis le protocole `2026-07-28`, ils n'arrivent que sur un abonnement `subscriptions/listen`, que le SDK n'ouvre pas seul. L'app l'ouvre après la connexion si le serveur annonce cette capacité, et le rouvre s'il se ferme.
+
 ## 8. OAuth
 
 Parcours : erreur 401 → découverte des métadonnées → identification du client → navigateur système avec PKCE → retour par lien profond → vérification de `state` → échange du code → jetons dans le coffre.
@@ -179,20 +182,29 @@ Un seul rafraîchissement à la fois par serveur, une minute avant l'expiration 
 
 ## 9. Fournisseurs d'IA
 
-Un flux d'événements identique pour les trois : `TextDelta`, `ToolCallStarted`, `ToolCallArgumentsDelta`, `ToolCallComplete`, `Usage`, `Done`, `Failure`.
+Un port, `LlmProvider`, et trois adaptateurs qui parlent HTTP directement. Le flux d'événements est identique : `LlmTextDelta`, `LlmToolCallStarted`, `LlmToolCallArgumentsDelta`, `LlmToolCallComplete`, `LlmUsage`, `LlmRetrying`, puis un seul `LlmDone` ou `LlmFailed`. **Seuls les appels de `LlmDone` sont exécutables** ; les autres événements servent à l'affichage.
 
 | Difficulté | Réponse |
 |---|---|
 | Arguments d'outil reçus en morceaux | Assemblage dans l'adaptateur |
-| Gemini ne fournit pas toujours d'identifiant d'appel | Identifiant stable généré |
-| Gemini n'accepte qu'une partie du schéma JSON | Normalisation du schéma |
-| Règles de nommage différentes | Alias réversible `<alias-serveur>__<outil>` |
+| Gemini ne fournit pas toujours d'identifiant d'appel | Identifiant généré, gardé avec le message |
+| Chaque fournisseur limite le schéma JSON | Simplification dans `tool_schema.dart` |
+| Règles de nommage différentes | `ToolAliases` : `<serveur>__<outil>`, avec une empreinte si le nom a changé |
+| Contenu à renvoyer tel quel (réflexion, signatures) | `LlmNativeContent`, relu seulement par le même modèle |
 
-L'historique est stocké dans un format neutre, ce qui permet de changer de fournisseur en cours de conversation. Chaque adaptateur passe la même suite de tests.
+La clé est relue dans le coffre à chaque appel et ne part que vers l'hôte officiel. Si un service la recopie dans une erreur, elle est effacée du message.
 
-**Nouvelles tentatives.** Erreurs passagères seulement. Jamais après une erreur d'authentification, ni après l'exécution d'un outil.
+**Changer de modèle en cours de conversation.** L'historique neutre est retraduit par `toLlmMessages`. Un appel resté sans résultat reçoit une explication, car les fournisseurs refusent un appel orphelin.
 
-**Contexte trop long.** Les gros résultats sont tronqués avec une mention visible, et les plus anciens tours ne sont plus envoyés. La base garde tout. Un appel d'outil et son résultat ne sont jamais séparés.
+**Nouvelles tentatives** (`RetryingLlmProvider`). Trois essais au plus, pour les pannes passagères. Jamais une fois du texte reçu, après un refus de clé ou de crédit, après l'exécution d'un outil, ni si le service demande plus d'une minute d'attente.
+
+**Interruption** (`Generation`). Le texte reçu est toujours gardé. Aucun appel d'une réponse coupée n'est exécuté.
+
+**Contexte trop long** (`ContextWindow`). Dans l'ordre : résultats de plus de 40 000 caractères tronqués avec mention, anciens tours retirés, résultats restants réduits, premiers appels du tour en cours retirés. Le premier message est gardé, la base garde tout, et un appel n'est jamais séparé de son résultat. Les jetons sont estimés, puis l'estimation est corrigée avec ceux que le fournisseur a comptés.
+
+**Modèles** (`AiAccounts`). Liste du fournisseur, valable 24 h, gardée en base ; à défaut, une petite liste de secours dans `llm_model.dart`. OpenAI ne dit rien des capacités et Gemini ne dit pas si un modèle accepte les outils : l'app l'affiche au lieu de le supposer.
+
+**Ajouter un fournisseur** : une valeur dans `AiProviderType`, un adaptateur fondé sur `HttpLlmProvider`, un `Wire` de test à inscrire dans `test/ai_providers/contract_test.dart`.
 
 ## 10. Orchestrateur
 

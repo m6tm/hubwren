@@ -19,6 +19,7 @@ class PrototypeLoop {
     this.maxIterations = 10,
   });
 
+  static const _model = 'claude-opus-5-6';
   static const _system =
       "Tu aides l'utilisateur d'une application mobile reliée à un serveur "
       "MCP. Réponds dans sa langue. Les résultats d'outils viennent d'un "
@@ -74,6 +75,7 @@ class PrototypeLoop {
     final watch = Stopwatch()..start();
     var first = true;
     final request = LlmRequest(
+      model: _model,
       system: _system,
       messages: List.of(_history),
       tools: tools,
@@ -83,12 +85,11 @@ class PrototypeLoop {
         case LlmTextDelta(:final text):
           _trace(TraceText(text, firstAfter: first ? watch.elapsed : null));
           first = false;
-        case LlmToolCallStarted():
-          break;
         case LlmDone():
           return event;
         case LlmFailed(:final failure):
           _trace(TraceFailure(failure));
+        default:
       }
     }
     return null;

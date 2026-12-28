@@ -9,7 +9,7 @@ import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
 import '../domain/mcp_server.dart';
 import '../domain/server_session.dart';
-import 'common.dart';
+import '../../../core/presentation/common.dart';
 import 'server_sessions.dart';
 import 'server_status.dart';
 import 'sign_in.dart';

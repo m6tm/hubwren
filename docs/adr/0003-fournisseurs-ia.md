@@ -1,39 +1,34 @@
 # ADR 0003 : fournisseurs d'IA
 
-- Statut : accepté pour Claude, à confirmer pour les deux autres
+- Statut : accepté
 - Date : 28 décembre 2026
-- Ticket : HUB-10
+- Tickets : HUB-10, HUB-38 à HUB-46
 
 ## Décision
 
-Un port `LlmProvider` rend un flux d'événements terminé par `LlmDone` ou `LlmFailed`. L'adaptateur Claude appelle l'API Messages directement en HTTP, car il n'existe pas de SDK officiel en Dart.
+Un port `LlmProvider` rend un flux d'événements terminé par `LlmDone` ou `LlmFailed`. Les trois adaptateurs appellent les API directement en HTTP : il n'existe pas de SDK officiel en Dart pour Claude ni OpenAI, et une base commune garde un seul endroit pour la clé, les délais et l'annulation.
 
-## Règles de l'adaptateur Claude
-
-- La clé reste en mémoire. Le journal réseau ne note que le nom des en-têtes.
-- Le contenu rendu par Claude est gardé et renvoyé tel quel : l'API refuse un historique modifié.
-- Un appel d'outil n'est exécutable que si la réponse s'arrête pour cette raison. Un appel coupé est écarté ; un JSON invalide est signalé au modèle.
-- En cas de refus par un filtre de sécurité, l'API peut relancer la demande sur un autre modèle Claude (`fallbacks`). Cette option est **activée**.
-- Le modèle par défaut demande que le compte API accepte 30 jours de conservation des données. Le choix du modèle viendra avec HUB-42.
-
-## Noms d'outils
-
-Claude n'accepte que lettres, chiffres, `_` et `-`. MCP permet d'autres caractères. Chaque outil reçoit un alias unique, retraduit avant l'appel.
-
-## Écarts à prévoir (HUB-40, HUB-41)
-
-Points à vérifier dans les documentations officielles ; aucun de ces adaptateurs n'est écrit.
-
-| Sujet | Claude | OpenAI | Gemini |
+| | Claude | OpenAI | Gemini |
 |---|---|---|---|
-| Appel d'outil | Bloc dans le message | Élément séparé de la réponse | Partie du message |
-| Paramètres en streaming | Fragments de JSON | Fragments de JSON | En général d'un seul tenant |
-| Lien appel et résultat | Identifiant | Identifiant | Identifiant pas toujours présent : en créer un |
-| Schéma des paramètres | JSON Schema | JSON Schema, plus restreint en mode strict | Sous-ensemble : schéma à simplifier |
-| Contenu à renvoyer tel quel | Blocs de réflexion | Éléments de raisonnement | Signatures de réflexion |
+| API | Messages | Responses | `streamGenerateContent` |
+| Contenu renvoyé tel quel | Blocs, réflexion comprise | Éléments, raisonnement compris | Parties, signatures comprises |
+| Schéma des outils | Presque tout JSON Schema | Idem, `strict: false` | Sous-ensemble d'OpenAPI |
+| Fin de réponse | Événement | Événement | Aucun : la raison d'arrêt, puis la fermeture |
 
-Le port couvre ces cas avec `LlmNativeContent` : du contenu opaque, propre à chaque fournisseur.
+## Points à connaître
+
+- **Claude : historique modifié.** Les modèles récents rattachent leur réflexion à ce qui la précède, outils compris. Un serveur MCP qui se déconnecte suffirait à faire refuser la demande. L'app demande donc d'écarter ces réflexions (`prefix_mismatch_behavior: drop_block`). Cette option est en bêta.
+- **Claude : filtre de sécurité.** L'API peut relancer une demande refusée sur un autre modèle Claude (`fallbacks`). Cette option est **activée**, sauf pour Haiku, qui la refuse.
+- **Claude : conservation.** Le modèle par défaut demande que le compte API accepte 30 jours de conservation des données. Un autre modèle peut être choisi dans les réglages.
+- **OpenAI : conservation.** Les demandes portent `store: false`. L'historique complet repart donc à chaque fois.
+- **Gemini : API « legacy ».** Google recommande maintenant l'API Interactions pour les nouveaux projets. Aucune date d'arrêt trouvée pour `streamGenerateContent`, que le ticket demande. À surveiller.
+- **Température.** Le ticket HUB-38 la prévoit. Elle est absente du port, car les modèles récents de Claude la refusent.
+- **Test d'une clé.** Il lit la liste des modèles, ce qui est gratuit. Il ne dit donc rien du solde du compte.
 
 ## Pas encore vérifié
 
-Aucun appel réel à l'API : les tests utilisent des réponses simulées. À faire avec une vraie clé pendant HUB-12.
+Le refus d'une clé fausse a été vérifié sur les vrais services de Claude et de Gemini. Aucune vraie réponse n'a été obtenue, faute de clé : les tests utilisent des réponses simulées, écrites d'après les SDK officiels et la documentation. Les pages de documentation d'OpenAI et de Google n'étaient pas lisibles depuis l'environnement de développement ; leurs résumés de recherche ont servi. À valider avec de vraies clés :
+
+- une conversation avec outil sur chaque fournisseur, puis un changement de fournisseur en cours de route ;
+- la signature de secours de Gemini pour un appel venu d'un autre modèle ;
+- les codes d'erreur « crédit épuisé » et « contexte trop long ».

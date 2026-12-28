@@ -1207,6 +1207,273 @@ class AiProvidersCompanion extends UpdateCompanion<AiProviderRow> {
   }
 }
 
+class $ModelCatalogsTable extends ModelCatalogs
+    with TableInfo<$ModelCatalogsTable, ModelCatalogRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ModelCatalogsTable(this.attachedDatabase, [this._alias]);
+  @override
+  late final GeneratedColumnWithTypeConverter<AiProviderType, String> type =
+      GeneratedColumn<String>(
+        'type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES ai_providers (type) ON DELETE CASCADE',
+        ),
+      ).withConverter<AiProviderType>($ModelCatalogsTable.$convertertype);
+  @override
+  late final GeneratedColumnWithTypeConverter<Map<String, Object?>, String>
+  content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<Map<String, Object?>>($ModelCatalogsTable.$convertercontent);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> fetchedAt =
+      GeneratedColumn<int>(
+        'fetched_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ModelCatalogsTable.$converterfetchedAt);
+  @override
+  List<GeneratedColumn> get $columns => [type, content, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'model_catalogs';
+  @override
+  Set<GeneratedColumn> get $primaryKey => {type};
+  @override
+  ModelCatalogRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ModelCatalogRow(
+      type: $ModelCatalogsTable.$convertertype.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}type'],
+        )!,
+      ),
+      content: $ModelCatalogsTable.$convertercontent.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}content'],
+        )!,
+      ),
+      fetchedAt: $ModelCatalogsTable.$converterfetchedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}fetched_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $ModelCatalogsTable createAlias(String alias) {
+    return $ModelCatalogsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<AiProviderType, String, String> $convertertype =
+      const EnumNameConverter<AiProviderType>(AiProviderType.values);
+  static TypeConverter<Map<String, Object?>, String> $convertercontent =
+      const JsonObjectConverter();
+  static TypeConverter<DateTime, int> $converterfetchedAt =
+      const TimeConverter();
+}
+
+class ModelCatalogRow extends DataClass implements Insertable<ModelCatalogRow> {
+  final AiProviderType type;
+  final Map<String, Object?> content;
+  final DateTime fetchedAt;
+  const ModelCatalogRow({
+    required this.type,
+    required this.content,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    {
+      map['type'] = Variable<String>(
+        $ModelCatalogsTable.$convertertype.toSql(type),
+      );
+    }
+    {
+      map['content'] = Variable<String>(
+        $ModelCatalogsTable.$convertercontent.toSql(content),
+      );
+    }
+    {
+      map['fetched_at'] = Variable<int>(
+        $ModelCatalogsTable.$converterfetchedAt.toSql(fetchedAt),
+      );
+    }
+    return map;
+  }
+
+  ModelCatalogsCompanion toCompanion(bool nullToAbsent) {
+    return ModelCatalogsCompanion(
+      type: Value(type),
+      content: Value(content),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory ModelCatalogRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ModelCatalogRow(
+      type: $ModelCatalogsTable.$convertertype.fromJson(
+        serializer.fromJson<String>(json['type']),
+      ),
+      content: serializer.fromJson<Map<String, Object?>>(json['content']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'type': serializer.toJson<String>(
+        $ModelCatalogsTable.$convertertype.toJson(type),
+      ),
+      'content': serializer.toJson<Map<String, Object?>>(content),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  ModelCatalogRow copyWith({
+    AiProviderType? type,
+    Map<String, Object?>? content,
+    DateTime? fetchedAt,
+  }) => ModelCatalogRow(
+    type: type ?? this.type,
+    content: content ?? this.content,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  ModelCatalogRow copyWithCompanion(ModelCatalogsCompanion data) {
+    return ModelCatalogRow(
+      type: data.type.present ? data.type.value : this.type,
+      content: data.content.present ? data.content.value : this.content,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ModelCatalogRow(')
+          ..write('type: $type, ')
+          ..write('content: $content, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(type, content, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ModelCatalogRow &&
+          other.type == this.type &&
+          other.content == this.content &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class ModelCatalogsCompanion extends UpdateCompanion<ModelCatalogRow> {
+  final Value<AiProviderType> type;
+  final Value<Map<String, Object?>> content;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const ModelCatalogsCompanion({
+    this.type = const Value.absent(),
+    this.content = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ModelCatalogsCompanion.insert({
+    required AiProviderType type,
+    required Map<String, Object?> content,
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : type = Value(type),
+       content = Value(content),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<ModelCatalogRow> custom({
+    Expression<String>? type,
+    Expression<String>? content,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (type != null) 'type': type,
+      if (content != null) 'content': content,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ModelCatalogsCompanion copyWith({
+    Value<AiProviderType>? type,
+    Value<Map<String, Object?>>? content,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return ModelCatalogsCompanion(
+      type: type ?? this.type,
+      content: content ?? this.content,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (type.present) {
+      map['type'] = Variable<String>(
+        $ModelCatalogsTable.$convertertype.toSql(type.value),
+      );
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(
+        $ModelCatalogsTable.$convertercontent.toSql(content.value),
+      );
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(
+        $ModelCatalogsTable.$converterfetchedAt.toSql(fetchedAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ModelCatalogsCompanion(')
+          ..write('type: $type, ')
+          ..write('content: $content, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ConversationsTable extends Conversations
     with TableInfo<$ConversationsTable, ConversationRow> {
   @override
@@ -3664,6 +3931,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ServersTable servers = $ServersTable(this);
   late final $ServerCatalogsTable serverCatalogs = $ServerCatalogsTable(this);
   late final $AiProvidersTable aiProviders = $AiProvidersTable(this);
+  late final $ModelCatalogsTable modelCatalogs = $ModelCatalogsTable(this);
   late final $ConversationsTable conversations = $ConversationsTable(this);
   late final $ConversationServersTable conversationServers =
       $ConversationServersTable(this);
@@ -3695,6 +3963,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     servers,
     serverCatalogs,
     aiProviders,
+    modelCatalogs,
     conversations,
     conversationServers,
     messages,
@@ -3714,6 +3983,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('server_catalogs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'ai_providers',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('model_catalogs', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -4661,6 +4937,29 @@ typedef $$AiProvidersTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
+final class $$AiProvidersTableReferences
+    extends BaseReferences<_$AppDatabase, $AiProvidersTable, AiProviderRow> {
+  $$AiProvidersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ModelCatalogsTable, List<ModelCatalogRow>>
+  _modelCatalogsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.modelCatalogs,
+    aliasName: 'ai_providers__type__model_catalogs__type',
+  );
+
+  $$ModelCatalogsTableProcessedTableManager get modelCatalogsRefs {
+    final manager = $$ModelCatalogsTableTableManager(
+      $_db,
+      $_db.modelCatalogs,
+    ).filter((f) => f.type.type.sqlEquals($_itemColumn<String>('type')!));
+
+    final cache = $_typedResult.readTableOrNull(_modelCatalogsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$AiProvidersTableFilterComposer
     extends Composer<_$AppDatabase, $AiProvidersTable> {
   $$AiProvidersTableFilterComposer({
@@ -4686,6 +4985,31 @@ class $$AiProvidersTableFilterComposer
         column: $table.lastTestedAt,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  Expression<bool> modelCatalogsRefs(
+    Expression<bool> Function($$ModelCatalogsTableFilterComposer f) f,
+  ) {
+    final $$ModelCatalogsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.type,
+      referencedTable: $db.modelCatalogs,
+      getReferencedColumn: (t) => t.type,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ModelCatalogsTableFilterComposer(
+            $db: $db,
+            $table: $db.modelCatalogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$AiProvidersTableOrderingComposer
@@ -4735,6 +5059,31 @@ class $$AiProvidersTableAnnotationComposer
         column: $table.lastTestedAt,
         builder: (column) => column,
       );
+
+  Expression<T> modelCatalogsRefs<T extends Object>(
+    Expression<T> Function($$ModelCatalogsTableAnnotationComposer a) f,
+  ) {
+    final $$ModelCatalogsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.type,
+      referencedTable: $db.modelCatalogs,
+      getReferencedColumn: (t) => t.type,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ModelCatalogsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.modelCatalogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$AiProvidersTableTableManager
@@ -4748,12 +5097,9 @@ class $$AiProvidersTableTableManager
           $$AiProvidersTableAnnotationComposer,
           $$AiProvidersTableCreateCompanionBuilder,
           $$AiProvidersTableUpdateCompanionBuilder,
-          (
-            AiProviderRow,
-            BaseReferences<_$AppDatabase, $AiProvidersTable, AiProviderRow>,
-          ),
+          (AiProviderRow, $$AiProvidersTableReferences),
           AiProviderRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool modelCatalogsRefs})
         > {
   $$AiProvidersTableTableManager(_$AppDatabase db, $AiProvidersTable table)
     : super(
@@ -4794,15 +5140,43 @@ class $$AiProvidersTableTableManager
               .map(
                 (e) => (
                   e.readTable<$AiProvidersTable, AiProviderRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $AiProvidersTable,
-                    AiProviderRow
-                  >(db, table, e),
+                  $$AiProvidersTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({modelCatalogsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (modelCatalogsRefs) db.modelCatalogs,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (modelCatalogsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      AiProviderRow,
+                      $AiProvidersTable,
+                      ModelCatalogRow,
+                      $ModelCatalogsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$AiProvidersTableReferences
+                          ._modelCatalogsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$AiProvidersTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).modelCatalogsRefs,
+                      currentColumn: 'type',
+                      referencedColumn: 'type',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -4817,12 +5191,297 @@ typedef $$AiProvidersTableProcessedTableManager =
       $$AiProvidersTableAnnotationComposer,
       $$AiProvidersTableCreateCompanionBuilder,
       $$AiProvidersTableUpdateCompanionBuilder,
-      (
-        AiProviderRow,
-        BaseReferences<_$AppDatabase, $AiProvidersTable, AiProviderRow>,
-      ),
+      (AiProviderRow, $$AiProvidersTableReferences),
       AiProviderRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool modelCatalogsRefs})
+    >;
+typedef $$ModelCatalogsTableCreateCompanionBuilder =
+    ModelCatalogsCompanion Function({
+      required AiProviderType type,
+      required Map<String, Object?> content,
+      required DateTime fetchedAt,
+      Value<int> rowid,
+    });
+typedef $$ModelCatalogsTableUpdateCompanionBuilder =
+    ModelCatalogsCompanion Function({
+      Value<AiProviderType> type,
+      Value<Map<String, Object?>> content,
+      Value<DateTime> fetchedAt,
+      Value<int> rowid,
+    });
+
+final class $$ModelCatalogsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ModelCatalogsTable, ModelCatalogRow> {
+  $$ModelCatalogsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AiProvidersTable _typeTable(_$AppDatabase db) =>
+      db.aiProviders.createAlias('model_catalogs__type__ai_providers__type');
+
+  $$AiProvidersTableProcessedTableManager get type {
+    final $_column = $_itemColumn<String>('type')!;
+
+    final manager = $$AiProvidersTableTableManager(
+      $_db,
+      $_db.aiProviders,
+    ).filter((f) => f.type.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_typeTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ModelCatalogsTableFilterComposer
+    extends Composer<_$AppDatabase, $ModelCatalogsTable> {
+  $$ModelCatalogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<
+    Map<String, Object?>,
+    Map<String, Object>,
+    String
+  >
+  get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get fetchedAt =>
+      $composableBuilder(
+        column: $table.fetchedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$AiProvidersTableFilterComposer get type {
+    final $$AiProvidersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.type,
+      referencedTable: $db.aiProviders,
+      getReferencedColumn: (t) => t.type,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AiProvidersTableFilterComposer(
+            $db: $db,
+            $table: $db.aiProviders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ModelCatalogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ModelCatalogsTable> {
+  $$ModelCatalogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AiProvidersTableOrderingComposer get type {
+    final $$AiProvidersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.type,
+      referencedTable: $db.aiProviders,
+      getReferencedColumn: (t) => t.type,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AiProvidersTableOrderingComposer(
+            $db: $db,
+            $table: $db.aiProviders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ModelCatalogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ModelCatalogsTable> {
+  $$ModelCatalogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<Map<String, Object?>, String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  $$AiProvidersTableAnnotationComposer get type {
+    final $$AiProvidersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.type,
+      referencedTable: $db.aiProviders,
+      getReferencedColumn: (t) => t.type,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AiProvidersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.aiProviders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ModelCatalogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ModelCatalogsTable,
+          ModelCatalogRow,
+          $$ModelCatalogsTableFilterComposer,
+          $$ModelCatalogsTableOrderingComposer,
+          $$ModelCatalogsTableAnnotationComposer,
+          $$ModelCatalogsTableCreateCompanionBuilder,
+          $$ModelCatalogsTableUpdateCompanionBuilder,
+          (ModelCatalogRow, $$ModelCatalogsTableReferences),
+          ModelCatalogRow,
+          PrefetchHooks Function({bool type})
+        > {
+  $$ModelCatalogsTableTableManager(_$AppDatabase db, $ModelCatalogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ModelCatalogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ModelCatalogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ModelCatalogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<AiProviderType> type = const Value.absent(),
+                Value<Map<String, Object?>> content = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ModelCatalogsCompanion(
+                type: type,
+                content: content,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required AiProviderType type,
+                required Map<String, Object?> content,
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ModelCatalogsCompanion.insert(
+                type: type,
+                content: content,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ModelCatalogsTable, ModelCatalogRow>(table),
+                  $$ModelCatalogsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({type = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (type) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.type,
+                        referencedTable: $$ModelCatalogsTableReferences
+                            ._typeTable(db),
+                        referencedColumn: $$ModelCatalogsTableReferences
+                            ._typeTable(db)
+                            .type,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ModelCatalogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ModelCatalogsTable,
+      ModelCatalogRow,
+      $$ModelCatalogsTableFilterComposer,
+      $$ModelCatalogsTableOrderingComposer,
+      $$ModelCatalogsTableAnnotationComposer,
+      $$ModelCatalogsTableCreateCompanionBuilder,
+      $$ModelCatalogsTableUpdateCompanionBuilder,
+      (ModelCatalogRow, $$ModelCatalogsTableReferences),
+      ModelCatalogRow,
+      PrefetchHooks Function({bool type})
     >;
 typedef $$ConversationsTableCreateCompanionBuilder =
     ConversationsCompanion Function({
@@ -6801,6 +7460,8 @@ class $AppDatabaseManager {
       $$ServerCatalogsTableTableManager(_db, _db.serverCatalogs);
   $$AiProvidersTableTableManager get aiProviders =>
       $$AiProvidersTableTableManager(_db, _db.aiProviders);
+  $$ModelCatalogsTableTableManager get modelCatalogs =>
+      $$ModelCatalogsTableTableManager(_db, _db.modelCatalogs);
   $$ConversationsTableTableManager get conversations =>
       $$ConversationsTableTableManager(_db, _db.conversations);
   $$ConversationServersTableTableManager get conversationServers =>

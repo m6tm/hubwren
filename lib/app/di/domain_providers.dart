@@ -3,13 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/domain/connectivity.dart';
 import '../../core/domain/secret.dart';
 import '../../core/domain/secret_store.dart';
+import '../../core/errors/result.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/network/device_connectivity.dart';
 import '../../core/storage/device_secret_store.dart';
 import '../../features/ai_providers/data/claude_provider.dart';
 import '../../features/ai_providers/data/drift_ai_provider_repository.dart';
+import '../../features/ai_providers/data/gemini_provider.dart';
+import '../../features/ai_providers/data/openai_provider.dart';
+import '../../features/ai_providers/domain/ai_accounts.dart';
 import '../../features/ai_providers/domain/ai_provider_config.dart';
 import '../../features/ai_providers/domain/llm_provider.dart';
+import '../../features/ai_providers/domain/retrying_provider.dart';
 import '../../features/chat/data/drift_conversation_repository.dart';
 import '../../features/chat/data/drift_message_repository.dart';
 import '../../features/chat/domain/conversation.dart';
@@ -131,21 +136,28 @@ final serverManagerProvider = Provider<ServerManager>((ref) {
   return manager..start();
 });
 
-/// Rend `null` pour un fournisseur dont l'adaptateur n'existe pas encore.
-typedef LlmProviderFactory = LlmProvider? Function(
-  AiProviderConfig config,
-  Secret apiKey,
-);
+typedef LlmProviderFactory = LlmProvider Function(AiProviderType type);
 
+/// La clé est relue dans le coffre à chaque demande.
 final llmProviderFactoryProvider = Provider<LlmProviderFactory>((ref) {
   final client = ref.watch(httpClientFactoryProvider)(responseTimeout: null);
   ref.onDispose(client.close);
-  return (config, apiKey) => switch (config.type) {
-    AiProviderType.claude => ClaudeProvider(
-      apiKey: apiKey,
-      client: client,
-      model: config.defaultModel,
-    ),
-    AiProviderType.openai || AiProviderType.gemini => null,
+  final secrets = ref.watch(secretStoreProvider);
+  return (type) {
+    Future<Result<Secret?>> readKey() =>
+        secrets.read(SecretKey.aiKey(type.name));
+    return RetryingLlmProvider(switch (type) {
+      AiProviderType.claude => ClaudeProvider(readKey: readKey, client: client),
+      AiProviderType.openai => OpenAiProvider(readKey: readKey, client: client),
+      AiProviderType.gemini => GeminiProvider(readKey: readKey, client: client),
+    });
   };
 });
+
+final aiAccountsProvider = Provider<AiAccounts>(
+  (ref) => AiAccounts(
+    repository: ref.watch(aiProviderRepositoryProvider),
+    secrets: ref.watch(secretStoreProvider),
+    provider: ref.watch(llmProviderFactoryProvider),
+  ),
+);

@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/ai_providers/domain/ai_provider_config.dart';
+import '../features/ai_providers/presentation/ai_provider_screen.dart';
+import '../features/ai_providers/presentation/ai_providers_screen.dart';
 import '../features/chat/presentation/conversations_screen.dart';
 import '../features/servers/presentation/server_detail_screen.dart';
 import '../features/servers/presentation/server_form_screen.dart';
@@ -16,6 +19,8 @@ abstract final class AppRoutes {
   static const newServer = '/servers/new';
   static String server(String id) => '/servers/$id';
   static String editServer(String id) => '/servers/$id/edit';
+  static const aiProviders = '/settings/ai';
+  static String aiProvider(AiProviderType type) => '/settings/ai/${type.name}';
   static const prototype = '/prototype';
 }
 
@@ -77,6 +82,19 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.settings,
                 builder: (_, _) => const SettingsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'ai',
+                    builder: (_, _) => const AiProvidersScreen(),
+                    routes: [
+                      for (final type in AiProviderType.values)
+                        GoRoute(
+                          path: type.name,
+                          builder: (_, _) => AiProviderScreen(type: type),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

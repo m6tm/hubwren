@@ -134,6 +134,11 @@ final class AiKeyInvalid extends AppFailure {
   const AiKeyInvalid([super.detail]);
 }
 
+/// Crédit épuisé ou plafond de dépenses atteint : attendre un peu ne suffit pas.
+final class AiQuotaExceeded extends AppFailure {
+  const AiQuotaExceeded([super.detail]);
+}
+
 final class AiModelUnknown extends AppFailure {
   const AiModelUnknown([super.detail]);
 }

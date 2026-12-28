@@ -10,7 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../domain/mcp_client.dart';
 import '../domain/server_catalog.dart';
 import '../domain/server_session.dart';
-import 'common.dart';
+import '../../../core/presentation/common.dart';
 import 'prompts_tab.dart';
 import 'resources_tab.dart';
 import 'server_sessions.dart';

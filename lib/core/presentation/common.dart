@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/errors/failure_text.dart';
-import '../../../core/errors/result.dart';
-import '../../../core/l10n/l10n.dart';
+import '../errors/failure_text.dart';
+import '../errors/result.dart';
+import '../l10n/l10n.dart';
 
 void showMessage(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)

@@ -194,6 +194,38 @@ class McpDartClient implements McpClient {
         (_) async => emit(McpEvent.promptsChanged),
         (_, _) => const sdk.JsonRpcPromptListChangedNotification(),
       );
+    unawaited(_subscribe(client));
+  }
+
+  /// Depuis le protocole `2026-07-28`, un serveur n'annonce ses changements
+  /// que sur un abonnement. Sans lui, les listes restent utilisables.
+  Future<void> _subscribe(sdk.McpClient client) async {
+    final capabilities = client.getServerCapabilities();
+    bool? wanted(bool? announced) => (announced ?? false) ? true : null;
+    final filter = sdk.SubscriptionFilter(
+      toolsListChanged: wanted(capabilities?.tools?.listChanged),
+      promptsListChanged: wanted(capabilities?.prompts?.listChanged),
+      resourcesListChanged: wanted(capabilities?.resources?.listChanged),
+    );
+    if (filter.toJson().isEmpty) return;
+    while (identical(_client, client)) {
+      try {
+        final subscription = client.listenSubscriptions(
+          sdk.SubscriptionsListenRequest(notifications: filter),
+        );
+        // Les annonces passent aussi par les gestionnaires de [_listen]. Le SDK
+        // coupe l'abonnement si personne ne lit ce flux.
+        subscription.notifications.listen(null, onError: (_) {});
+        subscription.done.ignore();
+        // Échoue si le serveur ne propose pas d'abonnement.
+        await subscription.acknowledged;
+        await subscription.done.then<void>((_) {}, onError: (_) {});
+      } catch (_) {
+        return;
+      }
+      // Un relais a pu fermer un flux resté muet.
+      await Future<void>.delayed(const Duration(seconds: 5));
+    }
   }
 
   @override

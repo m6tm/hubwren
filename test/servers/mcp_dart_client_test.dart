@@ -52,6 +52,19 @@ void main() {
     addTearDown(server.close);
   }
 
+  test('changement des outils annoncé par abonnement', () async {
+    await start();
+    create();
+    final events = <McpEvent>[];
+    client.events.listen(events.add);
+    ok(await client.connect(McpEndpoint(url: server.httpUrl)));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    server.notes.announceTools();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(events, [McpEvent.toolsChanged]);
+    ok(await client.listTools());
+  });
+
   for (final (label, protocol, transport, version) in [
     (
       'Streamable HTTP',

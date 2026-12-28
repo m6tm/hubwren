@@ -61,6 +61,21 @@ class AiProviders extends Table {
   Set<Column> get primaryKey => {type};
 }
 
+/// Dernière liste de modèles lue chez un fournisseur.
+@DataClassName('ModelCatalogRow')
+class ModelCatalogs extends Table {
+  TextColumn get type => textEnum<AiProviderType>().references(
+    AiProviders,
+    #type,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get content => text().map(const JsonObjectConverter())();
+  IntColumn get fetchedAt => integer().map(const TimeConverter())();
+
+  @override
+  Set<Column> get primaryKey => {type};
+}
+
 @DataClassName('ConversationRow')
 @TableIndex(name: 'conversations_title', columns: {#title})
 @TableIndex(name: 'conversations_updated', columns: {#updatedAt})
@@ -157,6 +172,7 @@ class Settings extends Table {
     Servers,
     ServerCatalogs,
     AiProviders,
+    ModelCatalogs,
     Conversations,
     ConversationServers,
     Messages,
@@ -180,7 +196,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// `steps[n]` fait passer la base de la version n - 1 à n. En SQL, pour
   /// qu'une étape ne change pas quand les tables évoluent ensuite.
@@ -196,6 +212,13 @@ class AppDatabase extends _$AppDatabase {
         'PRIMARY KEY (server_id))',
       );
     },
+    3: (_) => customStatement(
+      'CREATE TABLE model_catalogs ('
+      'type TEXT NOT NULL REFERENCES ai_providers (type) ON DELETE CASCADE, '
+      'content TEXT NOT NULL, '
+      'fetched_at INTEGER NOT NULL, '
+      'PRIMARY KEY (type))',
+    ),
   };
 
   @override

@@ -43,7 +43,10 @@ const messageStart = {
 };
 
 void main() {
-  const hello = LlmRequest(messages: [LlmUserMessage('Bonjour')]);
+  const hello = LlmRequest(
+    model: 'claude-opus-5-6',
+    messages: [LlmUserMessage('Bonjour')],
+  );
 
   Future<(List<LlmEvent>, http.BaseRequest, Map<String, Object?>)> run(
     Stream<List<int>> body, {
@@ -55,7 +58,7 @@ void main() {
     late http.BaseRequest sent;
     late Map<String, Object?> sentBody;
     final provider = ClaudeProvider(
-      apiKey: const Secret('sk-test'),
+      readKey: () async => const Ok(Secret('sk-test')),
       idleTimeout: idleTimeout,
       client: MockClient.streaming((request, bodyStream) async {
         sent = request;
@@ -142,6 +145,7 @@ void main() {
         ]),
       ),
       request: const LlmRequest(
+        model: 'claude-opus-5-6',
         messages: [LlmUserMessage('Bonjour')],
         tools: [
           LlmTool(
@@ -163,6 +167,7 @@ void main() {
     final (_, _, body) = await run(
       const Stream.empty(),
       request: LlmRequest(
+        model: 'claude-opus-5-6',
         messages: [
           const LlmUserMessage('Bonjour'),
           done.message,
@@ -254,6 +259,70 @@ void main() {
       'fallback',
       'tool_use',
     ]);
+  });
+
+  test('réflexion liée au contexte : écartée plutôt que refusée', () async {
+    Future<Map<String, Object?>> bodyFor(String model) async {
+      final (_, _, body) = await run(
+        const Stream.empty(),
+        request: LlmRequest(
+          model: model,
+          messages: const [LlmUserMessage('a')],
+        ),
+      );
+      return body;
+    }
+
+    for (final model in ['claude-opus-5-6', 'claude-fable-5-1']) {
+      final body = await bodyFor(model);
+      expect(body['thinking'], {
+        'type': 'adaptive',
+        'block_binding': {'prefix_mismatch_behavior': 'drop_block'},
+      });
+      expect(body['fallbacks'], 'default');
+    }
+    expect(await bodyFor('claude-haiku-5-5'), contains('thinking'));
+    expect(await bodyFor('claude-haiku-5-5'), isNot(contains('fallbacks')));
+    // Ces réglages seraient refusés par les modèles plus anciens.
+    for (final model in ['claude-haiku-4-5', 'claude-haiku-4-5-20251001']) {
+      expect(await bodyFor(model), isNot(contains('thinking')));
+    }
+  });
+
+  test('changement de modèle : le contenu d’origine est réécrit', () async {
+    final (_, _, body) = await run(
+      const Stream.empty(),
+      request: LlmRequest(
+        model: 'claude-sonnet-5-6',
+        messages: [
+          const LlmUserMessage('a'),
+          LlmAssistantMessage(
+            text: 'Je note.',
+            toolCalls: [
+              LlmToolCall.of(id: 'c', name: 'x', arguments: const {'n': 1}),
+            ],
+            native: const LlmNativeContent('claude/claude-opus-5-6', [
+              {'type': 'thinking', 'thinking': '', 'signature': 's'},
+            ]),
+          ),
+          const LlmToolResultsMessage([
+            LlmToolResult(callId: 'c', content: 'ok'),
+          ]),
+        ],
+      ),
+    );
+    expect((body['messages']! as List<Object?>)[1], {
+      'role': 'assistant',
+      'content': [
+        {'type': 'text', 'text': 'Je note.'},
+        {
+          'type': 'tool_use',
+          'id': 'c',
+          'name': 'x',
+          'input': {'n': 1},
+        },
+      ],
+    });
   });
 
   group('échecs typés', () {

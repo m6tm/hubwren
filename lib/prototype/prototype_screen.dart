@@ -187,7 +187,7 @@ class _PrototypeScreenState extends State<PrototypeScreen> {
     // La clé peut avoir changé : le fournisseur est relu à chaque envoi.
     final loop = _loop ??= PrototypeLoop(
       provider: () => ClaudeProvider(
-        apiKey: Secret(_apiKey.text.trim()),
+        readKey: () async => Ok(Secret(_apiKey.text.trim())),
         client: _llmClient!,
       ),
       mcp: _mcp,

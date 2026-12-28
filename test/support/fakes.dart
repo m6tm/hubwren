@@ -6,6 +6,7 @@ import 'package:hubwren/core/domain/secret.dart';
 import 'package:hubwren/core/domain/secret_store.dart';
 import 'package:hubwren/core/errors/result.dart';
 import 'package:hubwren/features/ai_providers/domain/ai_provider_config.dart';
+import 'package:hubwren/features/ai_providers/domain/llm_model.dart';
 import 'package:hubwren/features/chat/domain/conversation.dart';
 import 'package:hubwren/features/chat/domain/message.dart';
 import 'package:hubwren/features/permissions/domain/action_log.dart';
@@ -18,13 +19,16 @@ import 'package:hubwren/features/servers/domain/server_catalog.dart';
 import 'package:hubwren/features/servers/domain/server_repository.dart';
 import 'package:hubwren/features/settings/domain/settings_repository.dart';
 
+import 'fake_llm_provider.dart';
+
 /// Tous les ports, en mémoire et sans réseau. Donner [failure] à l'un d'eux fait
 /// échouer ses opérations.
 class Fakes {
   final settings = FakeSettingsRepository();
   final secrets = FakeSecretStore();
   final servers = FakeServerRepository();
-  final aiProviders = FakeAiProviderRepository();
+  late final aiProviders = FakeAiProviderRepository()..secrets = secrets;
+  final llm = FakeLlmProvider();
   final conversations = FakeConversationRepository();
   final messages = FakeMessageRepository();
   final toolRules = FakeToolRuleRepository();
@@ -43,6 +47,7 @@ class Fakes {
     secretStoreProvider.overrideWithValue(secrets),
     serverRepositoryProvider.overrideWithValue(servers),
     aiProviderRepositoryProvider.overrideWithValue(aiProviders),
+    llmProviderFactoryProvider.overrideWithValue((_) => llm),
     conversationRepositoryProvider.overrideWithValue(conversations),
     messageRepositoryProvider.overrideWithValue(messages),
     toolRuleRepositoryProvider.overrideWithValue(toolRules),
@@ -183,8 +188,33 @@ class FakeAiProviderRepository
   Future<Result<void>> save(AiProviderConfig config) =>
       put(config.type, config);
 
+  final Map<AiProviderType, ModelCatalog> catalogs = {};
+
   @override
-  Future<Result<void>> delete(AiProviderType type) => remove(type);
+  Future<Result<AiProviderConfig?>> find(AiProviderType type) =>
+      attempt(() => rows[type]);
+
+  @override
+  Future<Result<ModelCatalog?>> readCatalog(AiProviderType type) =>
+      attempt(() => catalogs[type]);
+
+  @override
+  Future<Result<void>> saveCatalog(
+    AiProviderType type,
+    ModelCatalog? catalog,
+  ) => attempt(
+    () => catalog == null ? catalogs.remove(type) : catalogs[type] = catalog,
+  );
+
+  /// Comme la vraie, efface aussi la clé si [secrets] est donné.
+  FakeSecretStore? secrets;
+
+  @override
+  Future<Result<void>> delete(AiProviderType type) {
+    catalogs.remove(type);
+    secrets?.values.remove(SecretKey.aiKey(type.name));
+    return remove(type);
+  }
 }
 
 class FakeConversationRepository extends FakeTable<String, Conversation>

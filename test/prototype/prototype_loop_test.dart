@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:hubwren/core/errors/result.dart';
+import 'package:hubwren/features/ai_providers/domain/llm_model.dart';
 import 'package:hubwren/features/ai_providers/domain/llm_provider.dart';
 import 'package:hubwren/features/servers/data/mcp_dart_client.dart';
 import 'package:hubwren/features/servers/domain/mcp_client.dart';
@@ -13,6 +14,10 @@ class ScriptedLlm implements LlmProvider {
 
   final LlmEvent Function(int turn) reply;
   final List<LlmRequest> requests = [];
+
+  @override
+  Future<Result<List<LlmModel>>> listModels({Future<void>? cancel}) async =>
+      const Ok([]);
 
   @override
   Stream<LlmEvent> send(LlmRequest request) async* {

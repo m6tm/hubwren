@@ -1,89 +1,65 @@
-import 'dart:async';
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../../../core/domain/secret.dart';
+import 'http_llm_provider.dart';
+import 'tool_schema.dart';
 import '../../../core/errors/result.dart';
-import '../../../core/network/app_http_client.dart';
-import '../../../core/network/network_exception.dart';
+import '../domain/llm_model.dart';
 import '../domain/llm_provider.dart';
 
 /// Adaptateur Claude : API Messages en HTTP direct, réponse en streaming.
-class ClaudeProvider implements LlmProvider {
+class ClaudeProvider extends HttpLlmProvider {
   ClaudeProvider({
-    required this._apiKey,
-    required http.Client client,
-    this.model = 'claude-opus-5-6',
-    this.effort = 'medium',
-    this.maxTokens = 64000,
-    this.idleTimeout = const Duration(seconds: 90),
-  }) : _client = AppHttpClient(
-         inner: client,
-         allowedHosts: officialHosts,
-         responseTimeout: idleTimeout,
-       );
+    required super.readKey,
+    required super.client,
+    // L'API envoie des `ping` pendant que le modèle réfléchit.
+    super.idleTimeout = const Duration(seconds: 90),
+  }) : super(host: _host);
 
-  static const providerId = 'claude';
+  static const _host = 'api.anthropic.com';
+  static const _maxTokens = 64000;
 
-  /// La clé ne part jamais ailleurs (SEC-5).
-  static const officialHosts = {'api.anthropic.com'};
-  static final _url = Uri.https('api.anthropic.com', '/v1/messages');
+  /// Familles et versions qui rattachent leur réflexion à la conversation.
+  static final _version = RegExp(
+    r'^claude-(fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2}))?(?:-|$)',
+  );
 
-  final Secret _apiKey;
-  final http.Client _client;
-  final String model;
-  final String effort;
-  final int maxTokens;
-
-  /// Silence au-delà duquel la connexion est jugée perdue. L'API envoie des
-  /// `ping` pendant que le modèle réfléchit.
-  final Duration idleTimeout;
-
-  @override
-  Stream<LlmEvent> send(LlmRequest request) async* {
-    final httpRequest = http.Request('POST', _url)
-      ..followRedirects = false
-      ..headers.addAll({
-        'content-type': 'application/json',
-        'x-api-key': _apiKey.reveal(),
-        'anthropic-version': '2026-10-21',
-        'anthropic-beta': 'server-side-fallback-2026-07-01',
-      })
-      ..body = jsonEncode(_body(request));
-    try {
-      final response = await _client.send(httpRequest);
-      if (response.statusCode != 200) {
-        final body = await response.stream.bytesToString().timeout(idleTimeout);
-        yield LlmFailed(_httpFailure(response, body));
-        return;
-      }
-      final reply = _Reply();
-      await for (final event in _sse(response.stream.timeout(idleTimeout))) {
-        if (event['type'] == 'error') {
-          yield LlmFailed(_streamFailure(event));
-          return;
-        }
-        final update = reply.apply(event);
-        if (update != null) yield update;
-        if (update is LlmDone) return;
-      }
-      yield const LlmFailed(ConnectionLost('Réponse interrompue'));
-    } on FormatException {
-      yield const LlmFailed(ServiceUnavailable('Réponse illisible'));
-    } catch (error) {
-      yield LlmFailed(networkFailure(error) ?? UnknownFailure('$error'));
-    }
+  static bool _bindsThinking(String model) {
+    final match = _version.firstMatch(model);
+    if (match == null) return false;
+    final version = int.parse(match[2]!) * 100 + int.parse(match[3] ?? '0');
+    return version >=
+        (const {'fable', 'mythos'}.contains(match[1]) ? 501 : 505);
   }
 
-  Map<String, Object?> _body(LlmRequest request) => {
-    'model': model,
-    'max_tokens': maxTokens,
+  @override
+  Uri sendUrl(LlmRequest request) => Uri.https(_host, '/v1/messages');
+
+  @override
+  Map<String, String> headers(String key) => {
+    'x-api-key': key,
+    'anthropic-version': '2026-10-21',
+    'anthropic-beta':
+        'server-side-fallback-2026-07-01,thinking-binding-controls-2026-08-01',
+  };
+
+  @override
+  LlmReply startReply(LlmRequest request) => _Reply(request.model);
+
+  @override
+  Json body(LlmRequest request) => {
+    'model': request.model,
+    'max_tokens': request.maxOutputTokens ?? _maxTokens,
     'stream': true,
-    'output_config': {'effort': effort},
-    // Si un filtre de sécurité refuse à tort, l'API relance elle-même la
-    // demande sur un autre modèle Claude.
-    'fallbacks': 'default',
+    if (_bindsThinking(request.model)) ...{
+      // Un ancien message retiré ou un serveur MCP déconnecté change ce qui
+      // précède une réflexion. L'API l'écarte alors, au lieu de tout refuser.
+      'thinking': {
+        'type': 'adaptive',
+        'block_binding': {'prefix_mismatch_behavior': 'drop_block'},
+      },
+      'output_config': {'effort': 'medium'},
+      // Si un filtre de sécurité refuse à tort, l'API relance elle-même la
+      // demande sur un autre modèle Claude. Haiku ne le permet pas.
+      if (!request.model.startsWith('claude-haiku')) 'fallbacks': 'default',
+    },
     'cache_control': {'type': 'ephemeral'},
     'system': ?request.system,
     if (request.tools.isNotEmpty)
@@ -92,19 +68,19 @@ class ClaudeProvider implements LlmProvider {
           {
             'name': tool.name,
             'description': tool.description,
-            'input_schema': tool.inputSchema,
+            'input_schema': objectRootSchema(tool.inputSchema),
             'eager_input_streaming': true,
           },
       ],
-    'messages': [for (final message in request.messages) _message(message)],
+    'messages': [
+      for (final message in request.messages) _message(message, request.model),
+    ],
   };
 
-  static Map<String, Object?> _message(LlmMessage message) => switch (message) {
+  static Json _message(LlmMessage message, String model) => switch (message) {
     LlmUserMessage(:final text) => {'role': 'user', 'content': text},
-    LlmAssistantMessage(:final native?) when native.provider == providerId => {
-      'role': 'assistant',
-      'content': native.blocks,
-    },
+    LlmAssistantMessage(:final native?) when native.source == _source(model) =>
+      {'role': 'assistant', 'content': native.blocks},
     LlmAssistantMessage(:final text, :final toolCalls) => {
       'role': 'assistant',
       'content': [
@@ -132,73 +108,65 @@ class ClaudeProvider implements LlmProvider {
     },
   };
 
-  static Stream<Map<String, Object?>> _sse(Stream<List<int>> bytes) async* {
-    final data = StringBuffer();
-    final lines = bytes.transform(utf8.decoder).transform(const LineSplitter());
-    await for (final line in lines) {
-      if (line.startsWith('data:')) {
-        data.write(line.substring(5).trimLeft());
-      } else if (line.isEmpty && data.isNotEmpty) {
-        final event = jsonDecode(data.toString());
-        data.clear();
-        if (event is Map<String, Object?>) yield event;
-      }
-    }
+  static String _source(String model) => 'claude/$model';
+
+  @override
+  Future<Result<List<LlmModel>>> listModels({Future<void>? cancel}) {
+    Uri page([String? after]) =>
+        Uri.https(_host, '/v1/models', {'limit': '1000', 'after_id': ?after});
+    return readModelPages(
+      page(),
+      (url) => getJson(url, cancel: cancel),
+      next: (json) =>
+          json['has_more'] == true ? page(json['last_id']! as String) : null,
+      models: (json) => [
+        for (final model in (json['data']! as List<Object?>).cast<Json>())
+          if (model['lifecycle'] != 'retired')
+            LlmModel(
+              id: model['id']! as String,
+              name: model['display_name'] as String?,
+              contextWindow: model['max_input_tokens'] as int?,
+              maxOutputTokens: model['max_tokens'] as int?,
+              supportsTools: true,
+            ),
+      ],
+    );
   }
 
-  static AppFailure _httpFailure(http.StreamedResponse response, String body) {
-    final (type, message) = _error(body);
-    return switch (response.statusCode) {
+  @override
+  AppFailure httpFailure(ErrorResponse response) {
+    final message = response.message;
+    return switch (response.status) {
       401 || 403 => AiKeyInvalid(message),
-      429 => RateLimited(
-        retryAfter: switch (int.tryParse(
-          response.headers['retry-after'] ?? '',
-        )) {
-          final seconds? => Duration(seconds: seconds),
-          null => null,
-        },
-        detail: message,
-      ),
-      >= 500 => ServiceUnavailable(message),
+      402 => AiQuotaExceeded(message),
       413 => AiContextTooLong(message),
-      _ => _requestFailure(type, message),
+      429 => RateLimited(retryAfter: response.retryAfter, detail: message),
+      >= 500 => ServiceUnavailable(message),
+      _ => _failure('${response.error['type']}', message),
     };
-  }
-
-  /// L'API n'a pas de code propre au contexte trop long, seulement un message.
-  static AppFailure _requestFailure(String? type, String? message) {
-    if (type == 'not_found_error') return AiModelUnknown(message);
-    return (message ?? '').contains('prompt is too long')
-        ? AiContextTooLong(message)
-        : AiRequestInvalid(message);
-  }
-
-  static (String?, String?) _error(String body) {
-    try {
-      if (jsonDecode(body) case {'error': final Map<String, Object?> error}) {
-        return (error['type'] as String?, error['message'] as String?);
-      }
-    } on FormatException {
-      // Un relais peut répondre par une page HTML.
-    }
-    return (null, null);
   }
 
   /// Une erreur peut aussi arriver en cours de flux, après un code 200.
-  static AppFailure _streamFailure(Map<String, Object?> event) {
-    final (type, message) = _error(jsonEncode(event));
-    return switch (type) {
-      'authentication_error' || 'permission_error' => AiKeyInvalid(message),
-      'rate_limit_error' => RateLimited(detail: message),
-      'invalid_request_error' ||
-      'not_found_error' => _requestFailure(type, message),
-      _ => ServiceUnavailable(message),
-    };
-  }
+  static AppFailure _failure(String type, String? message) => switch (type) {
+    'authentication_error' || 'permission_error' => AiKeyInvalid(message),
+    'billing_error' => AiQuotaExceeded(message),
+    'rate_limit_error' => RateLimited(detail: message),
+    'not_found_error' => AiModelUnknown(message),
+    // L'API n'a pas de code propre au contexte trop long, seulement ce texte.
+    'invalid_request_error'
+        when (message ?? '').contains('prompt is too long') =>
+      AiContextTooLong(message),
+    'invalid_request_error' => AiRequestInvalid(message),
+    _ => ServiceUnavailable(message),
+  };
 }
 
 /// Reconstitue la réponse à partir des événements du flux.
-class _Reply {
+class _Reply implements LlmReply {
+  _Reply(this._model);
+
+  final String _model;
+
   /// Par index : les blocs tels que l'API les a commencés, puis complétés.
   final Map<int, Map<String, Object?>> _blocks = {};
   final Map<int, StringBuffer> _toolInputs = {};
@@ -206,13 +174,27 @@ class _Reply {
   int _inputTokens = 0;
   int _outputTokens = 0;
 
-  LlmEvent? apply(Map<String, Object?> event) {
+  LlmUsage get _usage =>
+      LlmUsage(inputTokens: _inputTokens, outputTokens: _outputTokens);
+
+  @override
+  LlmEvent end() => const LlmFailed(ConnectionLost('Réponse interrompue'));
+
+  @override
+  Iterable<LlmEvent> apply(Json event) {
     switch (event) {
+      case {'type': 'error'}:
+        final error = event['error'];
+        final (type, message) = error is Json
+            ? ('${error['type']}', error['message'] as String?)
+            : ('', null);
+        return [LlmFailed(ClaudeProvider._failure(type, message))];
       case {
         'type': 'message_start',
         'message': {'usage': final Map<String, Object?> usage},
       }:
         _readUsage(usage);
+        return [_usage];
       case {
         'type': 'content_block_start',
         'index': final int index,
@@ -221,25 +203,35 @@ class _Reply {
         _blocks[index] = {...block};
         if (block['type'] == 'tool_use') {
           _toolInputs[index] = StringBuffer();
-          return LlmToolCallStarted(block['name'] as String);
+          return [
+            LlmToolCallStarted(
+              block['id']! as String,
+              block['name']! as String,
+            ),
+          ];
         }
       case {
         'type': 'content_block_delta',
         'index': final int index,
         'delta': final Map<String, Object?> delta,
       }:
-        return _applyDelta(index, delta);
+        return [?_applyDelta(index, delta)];
+      case {'type': 'content_block_stop', 'index': final int index}:
+        if (_toolInputs[index] case final input?) {
+          return [LlmToolCallComplete(_toolCall(_blocks[index]!, '$input'))];
+        }
       case {'type': 'message_delta'}:
         if (event['delta'] case {'stop_reason': final String reason}) {
           _stopReason = reason;
         }
         if (event['usage'] case final Map<String, Object?> usage) {
           _readUsage(usage);
+          return [_usage];
         }
       case {'type': 'message_stop'}:
-        return _finish();
+        return [_finish()];
     }
-    return null;
+    return const [];
   }
 
   LlmEvent? _applyDelta(int index, Map<String, Object?> delta) {
@@ -252,7 +244,11 @@ class _Reply {
         append('text', delta['text']);
         return LlmTextDelta(delta['text'] as String);
       case 'input_json_delta':
-        _toolInputs[index]?.write(delta['partial_json']);
+        final part = '${delta['partial_json']}';
+        _toolInputs[index]?.write(part);
+        if (block['id'] case final String id when part.isNotEmpty) {
+          return LlmToolCallArgumentsDelta(id, part);
+        }
       case 'thinking_delta':
         append('thinking', delta['thinking']);
       case 'signature_delta':
@@ -275,7 +271,7 @@ class _Reply {
     final stop = switch (_stopReason) {
       'end_turn' || 'stop_sequence' => LlmStop.endTurn,
       'tool_use' => LlmStop.toolUse,
-      'max_tokens' => LlmStop.maxTokens,
+      'max_tokens' || 'model_context_window_exceeded' => LlmStop.maxTokens,
       'refusal' => LlmStop.refusal,
       _ => LlmStop.other,
     };
@@ -313,7 +309,7 @@ class _Reply {
       message: LlmAssistantMessage(
         text: text.toString(),
         toolCalls: calls,
-        native: LlmNativeContent(ClaudeProvider.providerId, native),
+        native: LlmNativeContent(ClaudeProvider._source(_model), native),
       ),
       inputTokens: _inputTokens,
       outputTokens: _outputTokens,
@@ -323,16 +319,10 @@ class _Reply {
   static LlmToolCall _toolCall(Map<String, Object?> block, String streamed) {
     // Un outil sans paramètre peut n'envoyer aucun fragment.
     final raw = streamed.isEmpty ? '{}' : streamed;
-    Object? arguments;
-    try {
-      arguments = jsonDecode(raw);
-    } on FormatException {
-      // Signalé au modèle par l'orchestrateur.
-    }
     return LlmToolCall(
       id: block['id'] as String,
       name: block['name'] as String,
-      arguments: arguments is Map<String, Object?> ? arguments : null,
+      arguments: decodeArguments(raw),
       rawArguments: raw,
     );
   }

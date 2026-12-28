@@ -2,7 +2,7 @@
 
 Application mobile qui relie une IA (Claude, OpenAI ou Gemini) à vos serveurs MCP. Vous apportez votre clé d'IA et vos serveurs ; tout reste sur le téléphone, et chaque outil demande votre accord par défaut.
 
-**État : serveurs MCP du MVP.** L'onglet Serveurs permet d'ajouter, tester et parcourir des serveurs, avec connexion à un compte (OAuth) et reconnexion automatique. Le chat n'est pas encore écrit. Un écran de prototype, à part, fait dialoguer Claude avec les outils d'un serveur.
+**État : fournisseurs d'IA du MVP.** L'onglet Serveurs permet d'ajouter, tester et parcourir des serveurs MCP. Dans Réglages, on enregistre et teste ses clés Claude, OpenAI et Gemini, et on choisit un modèle. Le chat n'est pas encore écrit. Un écran de prototype, à part, fait dialoguer Claude avec les outils d'un serveur.
 
 ## Prérequis
 
@@ -20,10 +20,10 @@ flutter analyze
 flutter test
 ```
 
-Trois tests visent de vrais serveurs MCP publics. Ils ne tournent que sur demande :
+Quelques tests visent de vrais services : serveurs MCP publics, et fournisseurs d'IA avec une clé fausse. Ils ne tournent que sur demande :
 
 ```sh
-flutter test --dart-define=LIVE=true test/servers/public_server_test.dart
+flutter test --dart-define=LIVE=true
 ```
 
 Pour essayer l'app sans serveur à soi : [serveur MCP de test](tools/mcp-test-server/README.md).

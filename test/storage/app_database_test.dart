@@ -12,6 +12,7 @@ import 'package:hubwren/core/logging/redactor.dart';
 import 'package:hubwren/core/storage/app_database.dart';
 import 'package:hubwren/features/ai_providers/data/drift_ai_provider_repository.dart';
 import 'package:hubwren/features/ai_providers/domain/ai_provider_config.dart';
+import 'package:hubwren/features/ai_providers/domain/llm_model.dart';
 import 'package:hubwren/features/chat/data/drift_conversation_repository.dart';
 import 'package:hubwren/features/chat/data/drift_message_repository.dart';
 import 'package:hubwren/features/chat/domain/conversation.dart';
@@ -231,7 +232,15 @@ void main() {
       config.copyWith(defaultModel: 'm2'),
     ]);
     secrets.values[SecretKey.aiKey('claude')] = const Secret('x');
+    final catalog = ModelCatalog(const [
+      LlmModel(id: 'm', name: 'M', contextWindow: 9, supportsTools: true),
+      LlmModel(id: 'n'),
+    ], day);
+    ok(await repository.saveCatalog(AiProviderType.claude, catalog));
+    ok(await repository.saveCatalog(AiProviderType.claude, catalog));
+    expect(ok(await repository.readCatalog(AiProviderType.claude)), catalog);
     ok(await repository.delete(AiProviderType.claude));
+    expect(ok(await repository.readCatalog(AiProviderType.claude)), isNull);
     expect(await repository.watchAll().first, isEmpty);
     expect(secrets.values, isEmpty);
   });
@@ -429,10 +438,27 @@ void main() {
         "('s', 'Notes', 'https://a.example/mcp', 0, '{}', '[]', 1, 'unknown')",
       );
       final upgraded = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(upgraded, 2);
+      await verifier.migrateAndValidate(upgraded, 3);
       final repository = DriftServerRepository(upgraded, secrets);
       expect(ok(await repository.find('s'))!.name, 'Notes');
       expect(ok(await repository.readCatalog('s')), isNull);
+      await upgraded.close();
+    });
+
+    test('v2 → v3 : schéma exact, fournisseur gardé', () async {
+      final verifier = SchemaVerifier(GeneratedHelper());
+      final schema = await verifier.schemaAt(2);
+      schema.rawDatabase.execute(
+        "INSERT INTO ai_providers (type, default_model) VALUES ('claude', 'm')",
+      );
+      final upgraded = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(upgraded, 3);
+      final repository = DriftAiProviderRepository(upgraded, secrets);
+      expect(
+        ok(await repository.find(AiProviderType.claude))!.defaultModel,
+        'm',
+      );
+      expect(ok(await repository.readCatalog(AiProviderType.claude)), isNull);
       await upgraded.close();
     });
 

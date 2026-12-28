@@ -7,7 +7,7 @@ import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
 import '../domain/mcp_client.dart';
 import '../domain/server_catalog.dart';
-import 'common.dart';
+import '../../../core/presentation/common.dart';
 
 class PromptsTab extends StatelessWidget {
   const PromptsTab(this.serverId, this.catalog, {super.key});

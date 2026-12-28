@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
@@ -32,6 +34,13 @@ class SettingsScreen extends ConsumerWidget {
         },
         child: ListView(
           children: [
+            ListTile(
+              title: Text(l10n.aiTitle),
+              subtitle: Text(l10n.aiSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(AppRoutes.aiProviders),
+            ),
+            const Divider(),
             ListTile(title: Text(l10n.settingsLanguage)),
             for (final (locale, label) in languages)
               RadioListTile<Locale?>(value: locale, title: Text(label)),
