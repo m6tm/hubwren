@@ -1,0 +1,164 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Hubwren",
+  "tabChat": "Chat",
+  "tabServers": "Serveurs",
+  "tabSettings": "Réglages",
+  "conversationsEmpty": "Aucune conversation pour le moment.",
+  "serversEmpty": "Aucun serveur MCP pour le moment.",
+  "settingsLanguage": "Langue",
+  "languageSystem": "Langue du téléphone",
+  "languageFrench": "Français",
+  "languageEnglish": "English",
+  "protoTitle": "Prototype (Phase 0)",
+  "protoServer": "Serveur MCP",
+  "protoUrl": "Adresse du serveur",
+  "protoLegacySse": "Ancien transport HTTP+SSE",
+  "protoHeaderName": "Nom de l'en-tête (facultatif)",
+  "protoHeaderValue": "Valeur de l'en-tête",
+  "protoConnect": "Se connecter",
+  "protoConnected": "{name} {version}, protocole {protocol}, connecté en {ms} ms",
+  "@protoConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "protocol": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "protoCapabilities": "Capacités",
+  "protoTools": "Outils ({count})",
+  "@protoTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "protoArguments": "Paramètres (JSON)",
+  "protoInvalidJson": "Les paramètres doivent être un objet JSON.",
+  "protoCall": "Appeler l'outil",
+  "protoConversation": "Conversation avec Claude",
+  "protoApiKey": "Clé API Claude (gardée en mémoire seulement)",
+  "protoMessage": "Message",
+  "protoSend": "Envoyer",
+  "protoStop": "Arrêter",
+  "protoYou": "Vous : {text}",
+  "@protoYou": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "protoFirstToken": "premier fragment en {ms} ms",
+  "@protoFirstToken": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "protoUsage": "{input} jetons lus, {output} jetons écrits, arrêt : {stop}",
+  "@protoUsage": {
+    "placeholders": {
+      "input": {
+        "type": "int"
+      },
+      "output": {
+        "type": "int"
+      },
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "protoToolCall": "Appel de {name} : {arguments}",
+  "@protoToolCall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "arguments": {
+        "type": "String"
+      }
+    }
+  },
+  "protoToolResult": "Résultat de {name} : {content}",
+  "@protoToolResult": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "protoToolError": "Erreur de {name} : {content}",
+  "@protoToolError": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "protoLimit": "Arrêt après {count} échanges avec le modèle.",
+  "@protoLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "protoFailure": "Échec : {detail}",
+  "@protoFailure": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "protoConfirmTitle": "Autoriser {name} ?",
+  "@protoConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "protoAllow": "Autoriser",
+  "protoRefuse": "Refuser",
+  "protoTrustTitle": "Se connecter via {host} ?",
+  "@protoTrustTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "protoTrustBody": "Le serveur {server} demande une autorisation sur un autre site. N'acceptez que si vous reconnaissez {host}.",
+  "@protoTrustBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "protoAuthDone": "Autorisation reçue. Vous pouvez revenir à Hubwren.",
+  "protoNetworkLog": "Journal réseau"
+}

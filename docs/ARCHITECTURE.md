@@ -108,9 +108,9 @@ Une enveloppe `Secret` affiche `***` dans `toString()`. Sur iOS, l'accès est li
 - Les fournisseurs d'IA ne sont joints que sur leurs hôtes officiels.
 - Le masquage des secrets s'applique avant toute écriture de journal.
 
-**Deux limites techniques à traiter**
-1. La configuration réseau d'Android n'accepte pas de plages d'adresses comme `192.168.0.0/16`. `UrlPolicy` est donc le vrai contrôle, pas le fichier natif.
-2. Dans `mcp_dart` 2.4.5, le transport Streamable HTTP crée son propre client HTTP, sans option pour fournir le nôtre. HUB-22 demande pourtant un client commun. Piste à vérifier dans HUB-6 : `runWithClient` du paquet `http`. À défaut : contribution au SDK ou transport maison.
+**Limite d'Android.** Sa configuration réseau n'accepte pas de plages d'adresses comme `192.168.0.0/16`. `UrlPolicy` est donc le vrai contrôle, pas le fichier natif.
+
+**Client HTTP commun (HUB-22).** `mcp_dart` crée son propre client HTTP. L'adaptateur le remplace par le nôtre avec `http.runWithClient`, ce qui est vérifié par un test (voir [ADR 0001](adr/0001-client-mcp.md)).
 
 ## 7. Client MCP
 
@@ -131,15 +131,16 @@ Le transport trouvé est mémorisé. Une erreur 401 ne déclenche pas le repli :
 
 Parcours : erreur 401 → découverte des métadonnées → identification du client → navigateur système avec PKCE → retour par lien profond → vérification de `state` → échange du code → jetons dans le coffre.
 
-Identification du client, par ordre de préférence **[Proposition, à confirmer dans HUB-9]** :
+Identification du client, par ordre de préférence (décisions dans l'[ADR 0002](adr/0002-oauth.md)) :
 1. identifiant saisi par l'utilisateur ;
 2. *Client ID Metadata Document* : fichier JSON public servi en HTTPS, à héberger ;
 3. enregistrement dynamique, déprécié mais utile pour les serveurs existants.
 
 Points observés dans `mcp_dart` 2.4.5 :
 - Le rafraîchissement des jetons est à la charge de l'app.
-- Les enregistrements dynamiques semblent gardés en mémoire seulement ; HUB-30 demande de les conserver dans le coffre.
-- Un serveur d'autorisation situé sur un autre domaine est refusé, sauf accord explicite de l'app. Il faut donc prévoir une règle de confiance, éventuellement un écran.
+- Les enregistrements dynamiques sont gardés en mémoire seulement ; HUB-30 demande de les conserver dans le coffre.
+- Un serveur d'autorisation situé sur un autre domaine est refusé, sauf accord explicite de l'app. L'app nomme cet hôte et demande l'accord.
+- Les schémas privés comme `hubwren://` sont refusés : le retour passe par un lien HTTPS, donc par un domaine à choisir.
 
 Un seul rafraîchissement à la fois par serveur. S'il échoue, le serveur passe en « reconnexion requise ».
 

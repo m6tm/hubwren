@@ -165,7 +165,7 @@ Sans serveur, les notifications sont locales et n'arrivent que si l'app est enco
 | Base locale | `drift` (SQLite) | 2.36.0 |
 | Coffre | `flutter_secure_storage` | 11.2.0 |
 | Réseau | `http` | 1.7.0 |
-| OAuth | `flutter_appauth` ou le mécanisme de `mcp_dart` (HUB-9) | 13.3.0 / 2.4.5 |
+| OAuth | mécanisme de `mcp_dart` et navigateur système ([ADR 0002](adr/0002-oauth.md)) | 2.4.5 |
 | Connectivité | `connectivity_plus` (exemple cité) | 7.3.2 |
 | Notifications | `flutter_local_notifications` (exemple cité) | 23.2.0 |
 
@@ -188,7 +188,7 @@ Trois onglets : **Chat**, **Serveurs**, **Réglages**.
 
 | Étape | Tickets |
 |---|---|
-| **Base du projet (ticket absent)** | À créer, voir ci-dessous |
+| Base du projet | HUB-92 |
 | Phase 0 | HUB-6 à 17 |
 | Phase 1, fondations | HUB-18 à 25 |
 | Phase 1, serveurs | HUB-26 à 37 |
@@ -198,9 +198,6 @@ Trois onglets : **Chat**, **Serveurs**, **Réglages**.
 | Phase 2 | HUB-70 à 76 |
 | Phase 3 | HUB-77 à 85 |
 | Option, écartée pour la 1.0 | HUB-86 à 91 |
-
-### Ticket manquant
-Plusieurs tickets supposent un projet existant (HUB-6, 24, 25, 49, 66, 78). **[Proposition]** Créer un ticket « Base du projet » : app Flutter, trois onglets vides, thème clair et sombre, traductions FR/EN, choix de langue, règles d'analyse strictes, README et documents.
 
 ### Dépendances à corriger
 

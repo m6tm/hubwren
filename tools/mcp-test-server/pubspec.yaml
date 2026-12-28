@@ -1,0 +1,15 @@
+name: mcp_test_server
+description: Serveur MCP de test pour Hubwren. Ne pas exposer durablement.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  args: ^2.7.0
+  crypto: ^3.0.6
+  mcp_dart: 2.4.5
+
+dev_dependencies:
+  lints: ^6.0.0
