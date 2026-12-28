@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hubwren/features/permissions/domain/schema_form.dart';
 
@@ -191,5 +194,39 @@ void main() {
       problem({'type': 'string', 'pattern': pattern}, '${'a' * 40}!');
     }
     expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+  });
+
+  // Relevés par tools/list sur des serveurs publiés : filesystem, memory,
+  // everything, sequential-thinking et Notion.
+  group('schémas de vrais serveurs', () {
+    final servers = jsonDecode(
+      File('test/permissions/real_schemas.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    var fields = 0;
+    var raw = 0;
+    for (final MapEntry(key: server, value: tools as Map<String, dynamic>)
+        in servers.entries) {
+      for (final MapEntry(key: tool, value: schema) in tools.entries) {
+        test('$server / $tool', () {
+          final source = (schema as Map).cast<String, Object?>();
+          final root = SchemaField.parse(source);
+          expect(root.kind, FieldKind.object);
+          final names = ((source['properties'] as Map?) ?? const {}).keys;
+          expect(root.children.map((f) => f.name), names);
+          final needed = (source['required'] as List?) ?? const [];
+          expect(
+            root.children.where((f) => f.isRequired).map((f) => f.name).toSet(),
+            needed.toSet(),
+          );
+          fields += root.children.length;
+          raw += root.children.where((f) => f.kind == FieldKind.json).length;
+          FieldInput(root).read();
+        });
+      }
+    }
+    test('la plupart des champs ont une vraie saisie', () {
+      expect(fields, greaterThan(100));
+      expect(raw / fields, lessThan(0.2), reason: '$raw sur $fields');
+    });
   });
 }
