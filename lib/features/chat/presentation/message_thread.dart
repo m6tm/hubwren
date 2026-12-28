@@ -7,7 +7,9 @@ import '../../../app/router.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/art.dart';
 import '../../../core/presentation/common.dart';
+import '../../../core/presentation/glass.dart';
 import '../../permissions/domain/tool_approval.dart';
 import '../domain/chat_engine.dart';
 import '../domain/message.dart';
@@ -75,14 +77,25 @@ class MessageThreadState extends ConsumerState<MessageThread> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final turns = _turns(widget.messages);
-    if (turns.isEmpty) return CenteredMessage(message: l10n.chatStart);
+    if (turns.isEmpty) {
+      return Padding(
+        padding: MediaQuery.paddingOf(context),
+        child: CenteredMessage(scene: Scene.message, message: l10n.chatStart),
+      );
+    }
+    final inset = MediaQuery.paddingOf(context);
     return Stack(
       children: [
         ListView.builder(
           controller: _scroll,
           reverse: true,
           physics: AnchoredScrollPhysics(_anchor),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            inset.top + 16,
+            16,
+            inset.bottom + 12,
+          ),
           itemCount: turns.length,
           itemBuilder: (_, index) {
             final turn = turns[turns.length - 1 - index];
@@ -101,8 +114,8 @@ class MessageThreadState extends ConsumerState<MessageThread> {
           },
         ),
         Positioned(
-          right: 12,
-          bottom: 8,
+          right: 16,
+          bottom: inset.bottom + 8,
           child: ValueListenableBuilder(
             valueListenable: _away,
             builder: (_, away, _) => away
@@ -174,10 +187,7 @@ class _TurnStatus extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          const SizedBox.square(
-            dimension: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          const WorkingBird(),
           const SizedBox(width: 12),
           Expanded(child: Text(text)),
         ],
@@ -219,13 +229,10 @@ class _TurnStatus extends ConsumerWidget {
       FailureAction.newConversation => () => startConversation(context, ref),
       _ => null,
     };
-    return Container(
+    return Glass(
+      radius: 20,
       margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      padding: const EdgeInsets.fromLTRB(18, 14, 12, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -315,7 +322,13 @@ class MessageView extends ConsumerWidget {
                 ),
                 decoration: BoxDecoration(
                   color: colors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: glassEdge(theme.brightness)),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(22),
+                    topRight: Radius.circular(22),
+                    bottomLeft: Radius.circular(22),
+                    bottomRight: Radius.circular(6),
+                  ),
                 ),
                 child: SelectableText(
                   message.text,

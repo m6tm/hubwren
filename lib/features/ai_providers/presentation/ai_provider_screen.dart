@@ -8,6 +8,7 @@ import '../../../app/di/domain_providers.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/glass.dart';
 import '../../../core/presentation/common.dart';
 import '../domain/ai_accounts.dart';
 import '../domain/ai_provider_config.dart';
@@ -134,7 +135,7 @@ class _AiProviderScreenState extends ConsumerState<AiProviderScreen> {
       body: configs.isLoading && !configs.hasValue
           ? const SkeletonList()
           : ListView(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: listPadding(context, top: 8),
               children: [
                 if (config == null || _replacing)
                   ..._keyForm(replacing: config != null)
@@ -146,13 +147,16 @@ class _AiProviderScreenState extends ConsumerState<AiProviderScreen> {
                     child: _TestOutcome(outcome: _outcome),
                   ),
                 if (config != null) ...[
-                  const Divider(),
-                  _modelTile(config),
-                  const Divider(),
-                  ListTile(
-                    leading: const Icon(Icons.delete_outline),
-                    title: Text(l10n.aiKeyDelete),
-                    onTap: _delete,
+                  const SizedBox(height: 16),
+                  GlassGroup(
+                    children: [
+                      _modelTile(config),
+                      ListTile(
+                        leading: const Icon(Icons.delete_outline),
+                        title: Text(l10n.aiKeyDelete),
+                        onTap: _delete,
+                      ),
+                    ],
                   ),
                 ],
               ],

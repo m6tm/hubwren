@@ -7,6 +7,8 @@ import '../../../app/router.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/art.dart';
+import '../../../core/presentation/glass.dart';
 import '../domain/mcp_client.dart';
 import '../domain/server_catalog.dart';
 import '../domain/server_session.dart';
@@ -52,6 +54,7 @@ class ServerDetailScreen extends ConsumerWidget {
           children: [
             _Header(session),
             TabBar(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               tabs: [
                 Tab(text: l10n.tabTools),
                 Tab(text: l10n.tabResources),
@@ -96,8 +99,9 @@ class _Header extends ConsumerWidget {
     final info = session.info;
     final transport = server.transport ?? server.detectedTransport;
     final manager = ref.read(serverManagerProvider);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    return Glass(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -211,6 +215,7 @@ class CatalogView extends ConsumerWidget {
       if (session.phase == SessionPhase.connecting) return const SkeletonList();
       final failure = session.failure;
       return CenteredMessage(
+        scene: session.phase == SessionPhase.offline ? Scene.asleep : null,
         message: failure == null
             ? l10n.statusDisabled
             : describe(failure, l10n).message,
@@ -223,17 +228,11 @@ class CatalogView extends ConsumerWidget {
       child: Column(
         children: [
           if (stale)
-            Material(
-              color: Theme.of(context).colorScheme.surfaceContainerHigh,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Text(l10n.catalogStale),
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(l10n.catalogStale),
               ),
             ),
           Expanded(child: builder(catalog)),

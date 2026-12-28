@@ -16,7 +16,7 @@ import '../../chat/domain/message.dart';
   final muted = colors.onSurfaceVariant;
   final green = Theme.of(context).brightness == Brightness.dark
       ? const Color(0xFF7BD88F)
-      : const Color(0xFF1B7F3B);
+      : const Color(0xFF166A31);
   return switch (state) {
     ToolCallState.awaitingConfirmation => (
       label: l10n.toolStateWaiting,

@@ -7,6 +7,7 @@ import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/presentation/common.dart';
+import '../../../core/presentation/glass.dart';
 import '../domain/ai_provider_config.dart';
 import 'ai_state.dart';
 
@@ -20,13 +21,18 @@ class AiProvidersScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.aiTitle)),
       body: switch (ref.watch(aiConfigsProvider)) {
         AsyncData(value: final configs) => ListView(
+          padding: listPadding(context),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
               child: Text(l10n.aiIntro),
             ),
-            for (final type in AiProviderType.values)
-              _ProviderTile(type: type, config: configs[type]),
+            GlassGroup(
+              children: [
+                for (final type in AiProviderType.values)
+                  _ProviderTile(type: type, config: configs[type]),
+              ],
+            ),
           ],
         ),
         AsyncError(:final error) => CenteredMessage(

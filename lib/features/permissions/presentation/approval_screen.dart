@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/visible_text.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/art.dart';
 import '../../../core/presentation/common.dart';
+import '../../../core/presentation/glass.dart';
 import '../../servers/presentation/server_sessions.dart';
 import '../../servers/presentation/server_status.dart';
 import '../domain/tool_approval.dart';
@@ -92,7 +94,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.errorContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,14 +122,23 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen> {
             Expanded(
               child: Scrollbar(
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        visibleText(tool.name),
-                        style: theme.textTheme.headlineSmall,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              visibleText(tool.name),
+                              style: theme.textTheme.headlineMedium,
+                            ),
+                          ),
+                        ),
+                        // Avec de grands caractères, la place va au nom.
+                        if (MediaQuery.textScalerOf(context).scale(10) < 14)
+                          const Illustration(Scene.consent, height: 112),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -192,10 +203,13 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen> {
                     if (approval.arguments.isNotEmpty)
                       Container(
                         margin: const EdgeInsets.only(top: 8),
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: colors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: glassEdge(theme.brightness),
+                          ),
                         ),
                         child: SelectableText(
                           json,
@@ -215,34 +229,38 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen> {
                       Text(visibleText(description)),
                     ],
                     const SizedBox(height: 20),
-                    const Divider(),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.done_all),
-                      title: Text(l10n.approvalAlways),
-                      enabled: _armed,
-                      onTap: _always,
-                    ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.block),
-                      title: Text(l10n.approvalBlock),
-                      enabled: _armed,
-                      onTap: decide(ApprovalAnswer.block),
+                    GlassGroup(
+                      margin: EdgeInsets.zero,
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.done_all),
+                          title: Text(l10n.approvalAlways),
+                          enabled: _armed,
+                          onTap: _always,
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.block),
+                          title: Text(l10n.approvalBlock),
+                          enabled: _armed,
+                          onTap: decide(ApprovalAnswer.block),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(12),
+            Glass(
+              radius: 34,
+              margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              padding: const EdgeInsets.all(8),
               child: Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 52),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       onPressed: decide(ApprovalAnswer.refuse),
                       child: Text(
@@ -256,6 +274,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen> {
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 52),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       onPressed: decide(ApprovalAnswer.allowOnce),
                       child: Text(

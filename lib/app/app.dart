@@ -8,19 +8,41 @@ import '../features/settings/presentation/locale_controller.dart';
 import 'di/data_providers.dart';
 import 'router.dart';
 import 'server_lifecycle.dart';
+import 'splash.dart';
 import 'startup.dart';
 import 'theme.dart';
 
-class HubwrenApp extends ConsumerWidget {
+class HubwrenApp extends ConsumerStatefulWidget {
   const HubwrenApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HubwrenApp> createState() => _HubwrenAppState();
+}
+
+class _HubwrenAppState extends ConsumerState<HubwrenApp> {
+  bool _splash = true;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Stack(
+      children: [
+        _content(),
+        if (_splash)
+          Positioned.fill(
+            child: Splash(
+              ready: !ref.watch(startupProvider).isLoading,
+              onDone: () => setState(() => _splash = false),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _content() {
     // Rien d'écrit avant que la langue soit connue.
     return switch (ref.watch(startupProvider)) {
-      AsyncValue(isLoading: true) => _app(
-        home: const Scaffold(body: Center(child: CircularProgressIndicator())),
-      ),
+      AsyncValue(isLoading: true) => _app(home: const SplashStill()),
       AsyncValue(:final error?) => _app(
         home: _StartupErrorScreen(
           failure: error is AppFailure
@@ -36,6 +58,7 @@ class HubwrenApp extends ConsumerWidget {
       ),
       _ => ServerLifecycle(
         child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
           onGenerateTitle: (context) => context.l10n.appTitle,
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
@@ -49,6 +72,7 @@ class HubwrenApp extends ConsumerWidget {
   }
 
   static Widget _app({required Widget home}) => MaterialApp(
+    debugShowCheckedModeBanner: false,
     onGenerateTitle: (context) => context.l10n.appTitle,
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),

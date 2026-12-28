@@ -272,6 +272,7 @@ void main() {
       await open(tester);
       await tapText(tester, 'Ajouter un serveur');
       await tester.enterText(field('Adresse'), 'https://a.example/sse');
+      await tester.pumpAndSettle();
       await tapText(tester, 'Tester la connexion');
       expect(find.text('notes 2.1 répond'), findsOneWidget);
       expect(

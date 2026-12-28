@@ -5,6 +5,7 @@ import '../../../app/di/domain_providers.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/glass.dart';
 import '../domain/mcp_client.dart';
 import '../domain/server_catalog.dart';
 import '../../../core/presentation/common.dart';
@@ -45,20 +46,26 @@ class ResourcesTab extends StatelessWidget {
     );
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: listPadding(context, top: 12),
       children: [
-        for (final resource in resources)
-          tile(
-            resource.name,
-            resource.uri,
-            resource.mimeType,
-            resource.description,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ResourceScreen(serverId, resource),
-              ),
-            ),
+        if (resources.isNotEmpty)
+          GlassGroup(
+            children: [
+              for (final resource in resources)
+                tile(
+                  resource.name,
+                  resource.uri,
+                  resource.mimeType,
+                  resource.description,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ResourceScreen(serverId, resource),
+                    ),
+                  ),
+                ),
+            ],
           ),
-        if (templates.isNotEmpty)
+        if (templates.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Text(
@@ -66,13 +73,19 @@ class ResourcesTab extends StatelessWidget {
               style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
-        for (final template in templates)
-          tile(
-            template.name,
-            template.uriTemplate,
-            template.mimeType,
-            template.description,
+          const SizedBox(height: 8),
+          GlassGroup(
+            children: [
+              for (final template in templates)
+                tile(
+                  template.name,
+                  template.uriTemplate,
+                  template.mimeType,
+                  template.description,
+                ),
+            ],
           ),
+        ],
       ],
     );
   }

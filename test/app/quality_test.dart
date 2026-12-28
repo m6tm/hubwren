@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hubwren/app/app.dart';
 import 'package:hubwren/app/router.dart';
+import 'package:hubwren/core/presentation/art.dart';
 import 'package:hubwren/features/ai_providers/domain/ai_provider_config.dart';
 import 'package:hubwren/features/chat/domain/message.dart';
 import 'package:hubwren/features/chat/presentation/conversation_options.dart';
@@ -101,6 +102,8 @@ void main() {
         child: const HubwrenApp(),
       ),
     );
+    // L'écran de démarrage, puis l'app.
+    await settle(tester);
     await settle(tester);
   }
 
@@ -135,6 +138,12 @@ void main() {
       container.read(routerProvider).go(route);
       await settle(tester);
       await visit(route);
+      if (route != AppRoutes.welcome) continue;
+      for (var page = 2; page <= 4; page++) {
+        await tester.tap(find.byType(FilledButton));
+        await settle(tester);
+        await visit('$route, page $page');
+      }
     }
     for (final tab in [1, 2]) {
       await tester.ensureVisible(find.byType(Tab).at(tab));
@@ -235,6 +244,7 @@ void main() {
       expect(find.textContaining('Hors ligne. Vos conv'), findsOneWidget);
       expect(find.text('Hors ligne'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(WorkingBird), findsNothing);
 
       world.fakes.connectivity.set(network: true);
       await settle(tester);
@@ -266,6 +276,7 @@ void main() {
           findsNothing,
           reason: route,
         );
+        expect(find.byType(WorkingBird), findsNothing, reason: route);
       }
       await shut(tester);
     });
@@ -283,6 +294,10 @@ void main() {
       final key = world.fakes.aiProviders.rows.remove(AiProviderType.claude)!;
       await open(tester);
       expect(find.text('Bienvenue dans Hubwren'), findsOneWidget);
+      for (var page = 0; page < 3; page++) {
+        await tester.tap(find.text('Suivant'));
+        await settle(tester);
+      }
       await tester.tap(find.text('Commencer'));
       await settle(tester);
       expect(find.text('Fournisseurs d\'IA'), findsOneWidget);
@@ -316,6 +331,12 @@ void main() {
       await settle(tester);
       expect(find.text('Premiers pas'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Fait')), findsNWidgets(2));
+      await tester.scrollUntilVisible(
+        find.text('Masquer les premiers pas'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Masquer les premiers pas'));
       await settle(tester);
       expect(find.text('Premiers pas'), findsNothing);

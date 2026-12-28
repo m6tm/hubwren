@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hubwren/app/app.dart';
+import 'package:hubwren/core/presentation/glass_nav_bar.dart';
 import 'package:hubwren/core/errors/result.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,10 +22,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder tab(String label) => find.descendant(
-    of: find.byType(NavigationBar),
-    matching: find.text(label),
-  );
+  Finder tab(String label) =>
+      find.descendant(of: find.byType(GlassNavBar), matching: find.text(label));
 
   testWidgets('trois onglets en français, chacun ouvre son écran', (
     tester,
@@ -63,7 +62,7 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await start(tester, const Locale('fr'));
-    final context = tester.element(find.byType(NavigationBar));
+    final context = tester.element(find.byType(GlassNavBar));
     expect(Theme.of(context).brightness, Brightness.dark);
   });
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/glass.dart';
 import '../../permissions/domain/tool_rule.dart';
 import '../../permissions/presentation/permission_state.dart';
 import '../../permissions/presentation/run_tool_screen.dart';
@@ -67,12 +68,15 @@ class _ToolsTabState extends ConsumerState<ToolsTab> {
           child: tools.isEmpty
               ? CenteredMessage(message: l10n.toolsNoMatch)
               : ListView.builder(
+                  padding: listPadding(context, top: 12),
                   physics: const AlwaysScrollableScrollPhysics(),
                   itemCount: tools.length,
                   itemBuilder: (context, index) {
                     final tool = tools[index];
                     final decision = decisions[tool.name] ?? ToolDecision.ask;
-                    return InkWell(
+                    return Glass(
+                      radius: 20,
+                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => ToolScreen(widget.server, tool),
@@ -96,7 +100,7 @@ class _ToolsTabState extends ConsumerState<ToolsTab> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 8),
                             _Badges(tool, decision),
                           ],
                         ),

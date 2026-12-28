@@ -7,6 +7,8 @@ import 'package:hubwren/app/app.dart';
 import 'package:hubwren/app/di/data_providers.dart';
 import 'package:hubwren/app/di/domain_providers.dart';
 import 'package:hubwren/app/router.dart';
+import 'package:hubwren/app/splash.dart';
+import 'package:hubwren/core/presentation/glass_nav_bar.dart';
 import 'package:hubwren/core/domain/secret_store.dart';
 import 'package:hubwren/core/errors/result.dart';
 import 'package:hubwren/core/logging/app_logger.dart';
@@ -142,8 +144,9 @@ void journeys(JourneyDevice device) {
     await until(
       tester,
       () =>
-          find.byType(NavigationBar).evaluate().isNotEmpty ||
-          find.textContaining('Bienvenue').evaluate().isNotEmpty,
+          find.byType(Splash).evaluate().isEmpty &&
+          (find.byType(GlassNavBar).evaluate().isNotEmpty ||
+              find.textContaining('Bienvenue').evaluate().isNotEmpty),
       'démarrage',
     );
   }
@@ -198,6 +201,10 @@ void journeys(JourneyDevice device) {
   ) async {
     await launch(tester);
     await see(tester, 'Bienvenue dans Hubwren');
+    for (var page = 0; page < 3; page++) {
+      await tapText(tester, 'Suivant');
+      await tester.pump(const Duration(milliseconds: 600));
+    }
     await tapText(tester, 'Commencer');
     await tapText(tester, 'Claude');
     final field = find.widgetWithText(TextField, 'Clé API Claude');

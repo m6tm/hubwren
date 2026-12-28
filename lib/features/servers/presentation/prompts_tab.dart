@@ -5,6 +5,7 @@ import '../../../app/di/domain_providers.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/glass.dart';
 import '../domain/mcp_client.dart';
 import '../domain/server_catalog.dart';
 import '../../../core/presentation/common.dart';
@@ -22,30 +23,35 @@ class PromptsTab extends StatelessWidget {
     if (prompts.isEmpty) return CenteredMessage(message: l10n.promptsEmpty);
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: listPadding(context, top: 12),
       children: [
-        for (final prompt in prompts)
-          ListTile(
-            title: Text(prompt.title ?? prompt.name),
-            subtitle: Text(
-              [
-                ?prompt.description,
-                if (prompt.arguments.isNotEmpty)
+        GlassGroup(
+          children: [
+            for (final prompt in prompts)
+              ListTile(
+                title: Text(prompt.title ?? prompt.name),
+                subtitle: Text(
                   [
-                    for (final argument in prompt.arguments)
-                      argument.isRequired
-                          ? '${argument.name} (${l10n.parameterRequired})'
-                          : argument.name,
-                  ].join(', '),
-              ].join('\n'),
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => PromptScreen(serverId, prompt),
+                    ?prompt.description,
+                    if (prompt.arguments.isNotEmpty)
+                      [
+                        for (final argument in prompt.arguments)
+                          argument.isRequired
+                              ? '${argument.name} (${l10n.parameterRequired})'
+                              : argument.name,
+                      ].join(', '),
+                  ].join('\n'),
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PromptScreen(serverId, prompt),
+                  ),
+                ),
               ),
-            ),
-          ),
+          ],
+        ),
       ],
     );
   }
@@ -119,7 +125,8 @@ class _PromptScreenState extends ConsumerState<PromptScreen> {
             children: [
               if (prompt.description case final description?)
                 SelectableText(description),
-              for (final argument in prompt.arguments)
+              for (final argument in prompt.arguments) ...[
+                const SizedBox(height: 12),
                 TextField(
                   controller: _fields[argument.name],
                   onChanged: (_) => setState(() {}),
@@ -136,6 +143,7 @@ class _PromptScreenState extends ConsumerState<PromptScreen> {
                         : null,
                   ),
                 ),
+              ],
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _running ? null : _run,

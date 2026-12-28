@@ -12,6 +12,7 @@ import '../../../core/domain/visible_text.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/glass.dart';
 import '../../../core/presentation/common.dart';
 import '../../chat/domain/message.dart';
 import '../../servers/domain/mcp_client.dart';
@@ -57,6 +58,8 @@ class PermissionsScreen extends ConsumerWidget {
           ],
           bottom: TabBar(
             isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             tabs: [
               Tab(text: l10n.permissionsAllowed),
               Tab(text: l10n.permissionsBlocked),
@@ -191,7 +194,7 @@ class _RulesState extends ConsumerState<_Rules> {
       }
     }
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: listPadding(context, bottom: 24),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -210,7 +213,7 @@ class _RulesState extends ConsumerState<_Rules> {
           ),
         for (final MapEntry(key: serverId, value: group) in groups.entries) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 4, 0),
+            padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -229,13 +232,17 @@ class _RulesState extends ConsumerState<_Rules> {
               ],
             ),
           ),
-          for (final rule in group)
-            _tile(
-              rule,
-              sessions[serverId]?.catalog?.tools
-                  .where((tool) => tool.name == rule.toolName)
-                  .firstOrNull,
-            ),
+          GlassGroup(
+            children: [
+              for (final rule in group)
+                _tile(
+                  rule,
+                  sessions[serverId]?.catalog?.tools
+                      .where((tool) => tool.name == rule.toolName)
+                      .firstOrNull,
+                ),
+            ],
+          ),
         ],
       ],
     );
@@ -478,6 +485,7 @@ class _LogState extends ConsumerState<_Log> with AutomaticKeepAliveClientMixin {
                     return false;
                   },
                   child: ListView.builder(
+                    padding: listPadding(context, top: 8),
                     itemCount: entries.length,
                     itemBuilder: (_, index) => _EntryTile(entries[index]),
                   ),
@@ -517,18 +525,23 @@ class _EntryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = toolStateStyle(context, entry.state);
-    return ListTile(
-      leading: Icon(style.icon, color: style.color),
-      title: Text(visibleText(entry.toolName)),
-      subtitle: Text(
-        [
-          if (entry.serverName.isNotEmpty) entry.serverName,
-          style.label,
-          _date(context).format(entry.startedAt.toLocal()),
-        ].join(' · '),
+    return Glass(
+      radius: 20,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: ListTile(
+        leading: Icon(style.icon, color: style.color),
+        title: Text(visibleText(entry.toolName)),
+        subtitle: Text(
+          [
+            if (entry.serverName.isNotEmpty) entry.serverName,
+            style.label,
+            _date(context).format(entry.startedAt.toLocal()),
+          ].join(' · '),
+        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => LogEntryScreen(entry))),
       ),
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => LogEntryScreen(entry))),
     );
   }
 }

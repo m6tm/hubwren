@@ -11,7 +11,9 @@ import '../../../core/domain/fold_text.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/art.dart';
 import '../../../core/presentation/common.dart';
+import '../../../core/presentation/glass.dart';
 import '../../ai_providers/domain/ai_provider_config.dart';
 import '../../ai_providers/domain/llm_model.dart';
 import '../../ai_providers/presentation/ai_state.dart';
@@ -67,7 +69,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     final list = _shown = result.value ?? _shown;
     final blank = _query.isEmpty && (list?.isEmpty ?? true);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tabChat)),
+      appBar: bigAppBar(context, l10n.tabChat),
       floatingActionButton: blank
           ? null
           : FloatingActionButton.extended(
@@ -112,7 +114,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                         return false;
                       },
                       child: ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 96),
+                        padding: listPadding(context, bottom: 88),
                         itemCount: list.length,
                         itemBuilder: (_, index) => _ConversationTile(
                           list[index],
@@ -138,16 +140,18 @@ class _Blank extends ConsumerWidget {
     final l10n = context.l10n;
     if (ref.watch(onboardingProvider) == OnboardingStage.done) {
       return CenteredMessage(
+        scene: Scene.nest,
         message: l10n.conversationsEmpty,
         actionLabel: l10n.actionNewConversation,
         onAction: () => startConversation(context, ref),
       );
     }
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: listPadding(context, bottom: 24),
       children: [
+        const Center(child: Illustration(Scene.nest, height: 148)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
           child: Text(
             l10n.firstStepsTitle,
             style: Theme.of(context).textTheme.titleLarge,
@@ -193,10 +197,12 @@ class _ConversationTile extends ConsumerWidget {
       _ => null,
     };
     final excerpt = summary.excerpt.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return InkWell(
+    return Glass(
+      radius: 22,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       onTap: () => context.go(AppRoutes.conversation(conversation.id)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+        padding: const EdgeInsets.fromLTRB(18, 14, 4, 14),
         child: Row(
           children: [
             Expanded(
@@ -209,6 +215,7 @@ class _ConversationTile extends ConsumerWidget {
                         Icon(
                           Icons.push_pin,
                           size: 16,
+                          color: theme.colorScheme.primary,
                           semanticLabel: l10n.chatPinned,
                         ),
                         const SizedBox(width: 4),
@@ -229,7 +236,7 @@ class _ConversationTile extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 6),
                   Text(
                     [
                       ?activity,

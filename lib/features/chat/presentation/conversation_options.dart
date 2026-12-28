@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di/domain_providers.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/glass.dart';
 import '../../../core/presentation/common.dart';
 import '../../ai_providers/domain/ai_accounts.dart';
 import '../../ai_providers/domain/ai_provider_config.dart';
@@ -44,8 +45,11 @@ Future<void> showConversationOptions(BuildContext context, String id) =>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => _Options(id),
+      builder: (_) => Glass(
+        blur: true,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        child: _Options(id),
+      ),
     );
 
 /// Modèle et serveurs de la conversation, appliqués dès le message suivant.
@@ -81,8 +85,9 @@ class _Options extends ConsumerWidget {
     };
     return ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: listPadding(context, top: 0, bottom: 24),
       children: [
+        const _Handle(),
         _title(context, l10n.optionsModel),
         for (final type in AiProviderType.values)
           if (configs[type] case final config?)
@@ -163,6 +168,23 @@ class _Options extends ConsumerWidget {
     child: Semantics(
       header: true,
       child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+}
+
+class _Handle extends StatelessWidget {
+  const _Handle();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      width: 36,
+      height: 4,
+      margin: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.outline,
+        borderRadius: BorderRadius.circular(2),
+      ),
     ),
   );
 }

@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di/domain_providers.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/art.dart';
+import '../../../core/presentation/glass.dart';
 import '../domain/server_session.dart';
 import 'server_sessions.dart';
 
@@ -76,11 +78,28 @@ class NetworkBanner extends ConsumerWidget {
       liveRegion: true,
       child: Container(
         width: double.infinity,
-        color: colors.inverseSurface,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+        decoration: BoxDecoration(
+          color: colors.inverseSurface,
+          borderRadius: BorderRadius.circular(24),
+        ),
         child: Row(
           children: [
-            Icon(Icons.cloud_off, size: 18, color: colors.onInverseSurface),
+            Container(
+              width: 40,
+              height: 40,
+              padding: const EdgeInsets.all(5),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: night,
+              ),
+              child: Image.asset(
+                Scene.asleep.asset,
+                cacheHeight: 120,
+                excludeFromSemantics: true,
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

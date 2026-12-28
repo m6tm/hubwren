@@ -11,6 +11,7 @@ import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/presentation/common.dart';
+import '../../../core/presentation/glass.dart';
 import '../../ai_providers/domain/ai_accounts.dart';
 import '../../ai_providers/presentation/ai_state.dart';
 import '../../permissions/domain/tool_approval.dart';
@@ -155,8 +156,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final error = loading.error ?? messages.error;
     final offline = ref.watch(networkStateProvider) == NetworkState.offline;
 
+    final open = error == null && conversation != null;
     return Scaffold(
+      extendBody: true,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        // Le fil passe sous l'en-tête.
+        flexibleSpace: const Glass(
+          blur: true,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+          child: SizedBox.expand(),
+        ),
         title: Text(
           conversation == null
               ? ''
@@ -194,7 +204,36 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ),
         ],
       ),
+      bottomNavigationBar: open
+          ? Padding(
+              // Le clavier pousse la saisie, qui n'est pas dans le corps.
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: SafeArea(
+                minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    NetworkBanner(offlineText: l10n.chatOffline),
+                    if (choice != null) _ModelProblem(_id, choice),
+                    _Composer(
+                      id: _id,
+                      conversation: conversation,
+                      input: _input,
+                      running: running,
+                      ready: choice is ModelReady && !offline,
+                      onChanged: _typed,
+                      onSend: _send,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
       body: SafeArea(
+        top: !open || list == null,
+        bottom: !open,
         child: switch (conversation) {
           _ when error != null => CenteredMessage(
             message: describe(
@@ -208,32 +247,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           ),
           null when loading.hasValue => CenteredMessage(message: l10n.chatGone),
           null => const SkeletonList(),
-          _ => Column(
-            children: [
-              Expanded(
-                child: list == null
-                    ? const SkeletonList()
-                    : MessageThread(
-                        key: _thread,
-                        conversationId: _id,
-                        messages: list,
-                        onTop: list.length < _limit
-                            ? null
-                            : () => setState(() => _limit += _page),
-                      ),
-              ),
-              NetworkBanner(offlineText: l10n.chatOffline),
-              if (choice != null) _ModelProblem(_id, choice),
-              _Composer(
-                id: _id,
-                conversation: conversation,
-                input: _input,
-                running: running,
-                ready: choice is ModelReady && !offline,
-                onChanged: _typed,
-                onSend: _send,
-              ),
-            ],
+          _ when list == null => const SkeletonList(),
+          _ => MessageThread(
+            key: _thread,
+            conversationId: _id,
+            messages: list,
+            onTop: list.length < _limit
+                ? null
+                : () => setState(() => _limit += _page),
           ),
         },
       ),
@@ -270,18 +291,21 @@ class _ModelProblem extends StatelessWidget {
       ),
     };
     if (text == null) return const SizedBox();
-    return Container(
-      width: double.infinity,
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+    return Glass(
+      blur: true,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(text),
-          TextButton(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: run,
-            child: Text(action),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: run,
+              child: Text(action),
+            ),
           ),
         ],
       ),
@@ -320,8 +344,10 @@ class _Composer extends ConsumerWidget {
       _ => l10n.optionsModel,
     };
     void options() => showConversationOptions(context, id);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+    return Glass(
+      blur: true,
+      radius: 30,
+      padding: const EdgeInsets.fromLTRB(10, 4, 8, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -368,11 +394,13 @@ class _Composer extends ConsumerWidget {
                   keyboardType: TextInputType.multiline,
                   decoration: InputDecoration(
                     hintText: l10n.chatInput,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
+                    // La plaque de verre est déjà le champ.
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
+                      horizontal: 10,
                       vertical: 12,
                     ),
                   ),

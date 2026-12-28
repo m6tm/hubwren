@@ -7,6 +7,8 @@ import '../../../app/router.dart';
 import '../../../core/errors/failure_text.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/art.dart';
+import '../../../core/presentation/glass.dart';
 import '../domain/mcp_server.dart';
 import '../domain/server_session.dart';
 import '../../../core/presentation/common.dart';
@@ -22,7 +24,7 @@ class ServersScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final sessions = ref.watch(serverSessionsProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tabServers)),
+      appBar: bigAppBar(context, l10n.tabServers),
       floatingActionButton: sessions.value?.isEmpty ?? true
           ? null
           : FloatingActionButton.extended(
@@ -42,6 +44,7 @@ class ServersScreen extends ConsumerWidget {
         ),
         AsyncValue(value: null) => const SkeletonList(),
         AsyncValue(value: []) => CenteredMessage(
+          scene: Scene.empty,
           title: l10n.serversEmpty,
           message: l10n.serversEmptyHint,
           actionLabel: l10n.serverAdd,
@@ -49,12 +52,11 @@ class ServersScreen extends ConsumerWidget {
         ),
         AsyncValue(:final value?) => RefreshIndicator(
           onRefresh: ref.read(serverManagerProvider).refreshAll,
-          child: ListView.separated(
+          child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             // Le dernier serveur doit pouvoir passer au-dessus du bouton.
-            padding: const EdgeInsets.only(bottom: 96),
+            padding: listPadding(context, bottom: 88),
             itemCount: value.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (_, index) => _ServerTile(
               value[index],
               key: ValueKey(value[index].server.id),
@@ -86,10 +88,12 @@ class _ServerTile extends ConsumerWidget {
       SessionPhase.error || SessionPhase.offline => session.failure,
       _ => null,
     };
-    return InkWell(
+    return Glass(
+      radius: 22,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       onTap: () => context.go(AppRoutes.server(server.id)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+        padding: const EdgeInsets.fromLTRB(18, 14, 4, 14),
         child: Row(
           children: [
             Expanded(
@@ -108,7 +112,7 @@ class _ServerTile extends ConsumerWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 8),
                   ServerStatusLabel(session),
                   if (problem != null)
                     Padding(

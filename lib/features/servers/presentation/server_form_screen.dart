@@ -196,10 +196,12 @@ class _ServerFormScreenState extends ConsumerState<ServerFormScreen> {
       child: Scaffold(
         appBar: AppBar(title: Text(title)),
         bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.all(16),
-          child: FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Text(l10n.actionSave),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(l10n.actionSave),
+            ),
           ),
         ),
         body: SafeArea(
@@ -271,6 +273,7 @@ class _ServerFormScreenState extends ConsumerState<ServerFormScreen> {
                   Text(l10n.gatewayHelp),
                   const SizedBox(height: 16),
                 ],
+                const SizedBox(height: 8),
                 DropdownButtonFormField<McpTransport?>(
                   initialValue: _transport,
                   isExpanded: true,
@@ -333,6 +336,7 @@ class _ServerFormScreenState extends ConsumerState<ServerFormScreen> {
                         '${ref.watch(serverAuthProvider).redirectUri}',
                       ),
                     ),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: _clientId,
                       onChanged: (_) => _changed(),
@@ -342,6 +346,7 @@ class _ServerFormScreenState extends ConsumerState<ServerFormScreen> {
                         labelText: l10n.oauthClientId,
                       ),
                     ),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: _clientSecret,
                       onChanged: (_) => _changed(),
@@ -447,6 +452,7 @@ class _HeaderEditor extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 10),
           TextField(
             controller: fields.value,
             onChanged: (_) => onChanged(),

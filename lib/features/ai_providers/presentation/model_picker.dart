@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di/domain_providers.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/glass.dart';
 import '../../../core/presentation/common.dart';
 import '../domain/ai_provider_config.dart';
 import '../domain/llm_model.dart';
@@ -62,6 +63,7 @@ class _ModelPickerState extends ConsumerState<_ModelPicker> {
       groupValue: selected,
       onChanged: (id) => Navigator.pop(context, id),
       child: ListView(
+        padding: listPadding(context),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           Padding(

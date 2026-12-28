@@ -14,7 +14,7 @@ class ServerStatusLabel extends StatelessWidget {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final green = dark ? const Color(0xFF7BD88F) : const Color(0xFF1B7F3B);
+    final green = dark ? const Color(0xFF7BD88F) : const Color(0xFF166A31);
     final amber = dark ? const Color(0xFFF2C063) : const Color(0xFF8A5A00);
     final (icon, color, text) = switch (session.phase) {
       SessionPhase.disabled => (

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/presentation/glass.dart';
 import '../../chat/presentation/conversation_actions.dart';
 import '../../settings/domain/settings_repository.dart';
 import 'onboarding_state.dart';
@@ -38,7 +39,7 @@ class FirstStepsList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final done = ref.watch(firstStepsDoneProvider) ?? const {};
-    return Column(
+    return GlassGroup(
       children: [
         for (final step in FirstStep.values)
           ListTile(
@@ -106,28 +107,26 @@ class NextStepBar extends ConsumerWidget {
       return const SizedBox();
     }
     final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.secondaryContainer,
-      child: InkWell(
-        onTap: () => openStep(context, ref, next),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.firstStepNext(
-                    done.length + 1,
-                    FirstStep.values.length,
-                    stepTitle(next, l10n),
-                  ),
-                  style: TextStyle(color: colors.onSecondaryContainer),
-                ),
+    return Glass(
+      blur: true,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+      onTap: () => openStep(context, ref, next),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.firstStepNext(
+                done.length + 1,
+                FirstStep.values.length,
+                stepTitle(next, l10n),
               ),
-              Icon(Icons.chevron_right, color: colors.onSecondaryContainer),
-            ],
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: colors.onSurface),
+            ),
           ),
-        ),
+          Icon(Icons.chevron_right, color: colors.primary),
+        ],
       ),
     );
   }
