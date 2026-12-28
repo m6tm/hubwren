@@ -28,6 +28,7 @@ Source : `lib/app/theme.dart`. Contraste d'au moins 4,5:1, vérifié sur chaque
 - Le vrai flou (`blur: true`) est réservé à ce qui flotte au-dessus d'un contenu
   qui défile : onglets, en-tête et saisie d'une conversation, feuille du bas.
   Jamais dans une liste : il coûte cher.
+- Le fond est une petite image étirée, pas un dégradé recalculé à chaque instant.
 - Un texte long, un secret ou les paramètres d'un outil reposent sur un fond
   presque plein.
 - Une plaque n'en contient pas une autre.

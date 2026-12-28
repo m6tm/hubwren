@@ -196,7 +196,11 @@ void main() {
       expect(find.text('ls -la'), findsOneWidget);
       expect(find.textContaining('<script>', findRichText: true), findsWidgets);
       expect(find.textContaining('[Image : photo]'), findsOneWidget);
-      expect(find.byType(Image), findsNothing);
+      // Aucune image venue d'une réponse : seulement celles livrées avec l'app.
+      expect(
+        tester.widgetList<Image>(find.byType(Image)).map((i) => i.image),
+        everyElement(isA<AssetImage>()),
+      );
       expect(find.text('Régénérer'), findsOneWidget);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,

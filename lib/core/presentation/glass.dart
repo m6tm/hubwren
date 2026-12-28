@@ -74,7 +74,7 @@ class Glass extends StatelessWidget {
     pane = ClipRRect(
       borderRadius: shape,
       child: blur
-          ? BackdropFilter(
+          ? BackdropFilter.grouped(
               filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
               child: pane,
             )
@@ -177,32 +177,55 @@ EdgeInsets listPadding(
 );
 
 /// La forêt derrière le verre. Immobile : seul ce qui agit bouge.
-class Backdrop extends StatelessWidget {
+class Backdrop extends StatefulWidget {
   const Backdrop({required this.child, this.brightness, super.key});
 
   final Widget child;
   final Brightness? brightness;
 
+  static String asset({required bool dark}) =>
+      'assets/illustrations/fond_${dark ? 'sombre' : 'clair'}.png';
+
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      RepaintBoundary(
-        child: CustomPaint(
-          painter: _Forest(
-            dark:
-                (brightness ?? Theme.of(context).brightness) == Brightness.dark,
-          ),
-          isComplex: true,
-        ),
-      ),
-      child,
-    ],
-  );
+  State<Backdrop> createState() => _BackdropState();
 }
 
-class _Forest extends CustomPainter {
-  const _Forest({required this.dark});
+class _BackdropState extends State<Backdrop> {
+  /// Les plaques d'une même page partagent la copie de ce qu'elles floutent.
+  final _shared = BackdropKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark =
+        (widget.brightness ?? Theme.of(context).brightness) == Brightness.dark;
+    return BackdropGroup(
+      backdropKey: _shared,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Une petite image étirée : la peindre à chaque image de l'animation
+          // coûterait quatre dégradés sur tout l'écran.
+          Image.asset(
+            Backdrop.asset(dark: dark),
+            fit: BoxFit.fill,
+            excludeFromSemantics: true,
+            gaplessPlayback: true,
+            frameBuilder: (_, image, frame, _) => frame == null
+                ? CustomPaint(painter: Forest(dark: dark))
+                : image,
+          ),
+          widget.child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Le modèle des images de [Backdrop], affiché tant qu'elles se chargent.
+/// Après un changement ici : `flutter test --update-goldens
+/// test/app/backdrop_test.dart`.
+class Forest extends CustomPainter {
+  const Forest({required this.dark});
 
   final bool dark;
 
@@ -245,5 +268,5 @@ class _Forest extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Forest old) => old.dark != dark;
+  bool shouldRepaint(Forest old) => old.dark != dark;
 }
