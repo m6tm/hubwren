@@ -284,7 +284,7 @@ Un écran n'importe jamais un fichier de `data/` : `test/architecture_test.dart`
 | Base | Dépôts et migrations |
 | Widget | États de chaque écran |
 | Architecture | Imports interdits dans `domain/`, accès à `callTool` |
-| Bout en bout | Les 8 parcours de HUB-65, avec faux service d'IA et serveur MCP de test |
+| Bout en bout | Les parcours de HUB-65, avec faux service d'IA et serveur MCP de test |
 
 **Parcours.** `test/journeys/journeys.dart` les décrit une fois. Ils tournent sur l'ordinateur, avec un coffre simulé, et sur un téléphone ou un émulateur, avec le vrai coffre. Les connexions sont réelles ; seule la destination de l'IA change.
 

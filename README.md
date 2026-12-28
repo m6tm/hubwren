@@ -26,7 +26,7 @@ Quelques tests visent de vrais services : serveurs MCP publics, et fournisseurs 
 flutter test --dart-define=LIVE=true
 ```
 
-Les huit parcours principaux tournent avec les autres tests. Pour les rejouer sur un téléphone ou un émulateur, l'app désinstallée au préalable :
+Les parcours principaux tournent avec les autres tests. Pour les rejouer sur un téléphone ou un émulateur, l'app désinstallée au préalable :
 
 ```sh
 flutter test integration_test

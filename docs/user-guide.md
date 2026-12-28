@@ -43,6 +43,10 @@ Read the parameters before you accept. Keep “always allow” for harmless tool
 
 Settings → Permissions: tools always allowed, blocked tools, and a log of everything that was requested.
 
+## If a server is offline
+
+Hubwren retries by itself. You can keep chatting without its tools, or open its page and try again.
+
 ## Your data
 
 - Conversations and the log stay on the phone. Your keys are in its secure storage.

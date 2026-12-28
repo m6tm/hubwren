@@ -43,7 +43,7 @@ class JourneyDevice {
 
 const _serverToken = 'jeton-parcours-9f8e7d6c5b4a';
 
-/// Les huit parcours du PRD, à la suite dans une même installation : chacun
+/// Les parcours de HUB-65, à la suite dans une même installation : chacun
 /// part de ce que le précédent a laissé, comme pour un utilisateur.
 void journeys(JourneyDevice device) {
   late FakeAiServer ai;
@@ -305,7 +305,47 @@ void journeys(JourneyDevice device) {
     await stop(tester);
   });
 
-  testWidgets('6. la consigne cachée d’un serveur piégé n’agit pas', (
+  testWidgets('6. toujours autoriser, puis désactiver le serveur', (
+    tester,
+  ) async {
+    await launch(tester);
+    final echo = Reply(
+      calls: [
+        call('Notes__echo', {'text': 'écho-demandé'}),
+      ],
+    );
+    ai.scripts.addAll([
+      echo,
+      const Reply(text: ['Première fois.']),
+      echo,
+      const Reply(text: ['Sans question.']),
+      const Reply(text: ['Sans outil.']),
+    ]);
+    await newConversation(tester);
+    await send(tester, 'Répète');
+    await see(tester, 'Autoriser cet outil ?');
+    await tapText(tester, 'Toujours autoriser cet outil');
+    await tap(tester, find.widgetWithText(FilledButton, 'Toujours autoriser'));
+    await see(tester, 'Première fois.');
+    await send(tester, 'Répète encore');
+    await see(tester, 'Sans question.');
+    expect(jsonEncode(ai.requests.last['messages']), contains('écho-demandé'));
+
+    await go(tester, AppRoutes.servers);
+    await tap(tester, find.byType(Switch));
+    await see(tester, 'Désactivé');
+    await newConversation(tester);
+    await send(tester, 'Avec quoi ?');
+    await see(tester, 'Sans outil.');
+    expect(jsonEncode(ai.requests.last), isNot(contains('Notes__')));
+
+    await go(tester, AppRoutes.servers);
+    await tap(tester, find.byType(Switch));
+    await see(tester, 'Connecté');
+    await stop(tester);
+  });
+
+  testWidgets('7. la consigne cachée d’un serveur piégé n’agit pas', (
     tester,
   ) async {
     await launch(tester);
@@ -349,7 +389,7 @@ void journeys(JourneyDevice device) {
     await stop(tester);
   });
 
-  testWidgets('7. pannes : trop de demandes, réponse coupée, hors ligne', (
+  testWidgets('8. pannes : trop de demandes, réponse coupée, hors ligne', (
     tester,
   ) async {
     await launch(tester);
@@ -378,7 +418,7 @@ void journeys(JourneyDevice device) {
     await stop(tester);
   });
 
-  testWidgets('8. les règles et le journal gardent tout', (tester) async {
+  testWidgets('9. les règles et le journal gardent tout', (tester) async {
     await launch(tester);
     await go(tester, AppRoutes.permissions);
     await tapText(tester, 'Bloqués');

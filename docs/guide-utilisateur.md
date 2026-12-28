@@ -43,6 +43,10 @@ Lisez les paramètres avant d'accepter. « Toujours autoriser » convient aux ou
 
 Réglages → Autorisations : outils toujours autorisés, outils bloqués, et journal de tout ce qui a été demandé.
 
+## Si un serveur est hors ligne
+
+Hubwren réessaie seul. Vous pouvez continuer à discuter sans ses outils, ou ouvrir sa fiche et toucher « Réessayer ».
+
 ## Vos données
 
 - Conversations et journal restent sur le téléphone. Vos clés sont dans son coffre.

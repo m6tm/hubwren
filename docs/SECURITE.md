@@ -51,7 +51,7 @@ Fait le 28 décembre 2026 par relecture du code et tests automatiques. **Ce n'es
 
 | Exigence | Preuve | Reste à faire |
 |---|---|---|
-| SEC-1, aucun secret hors du coffre | `test/journeys` joue huit parcours, puis fouille tous les fichiers de l'app et ses journaux. `key_secrecy_test`, `redactor_test`, `oauth_test` | Sauvegarde d'un vrai téléphone |
+| SEC-1, aucun secret hors du coffre | `test/journeys` joue les parcours complets, puis fouille tous les fichiers de l'app et ses journaux. `key_secrecy_test`, `redactor_test`, `oauth_test` | Sauvegarde d'un vrai téléphone |
 | SEC-2, accord par défaut | `tool_executor_test`, `chat_engine_test`. `architecture_test` : un seul fichier peut appeler un outil | |
 | SEC-3, contenu non fiable | `trapped_server_test` : consigne dans un résultat et dans une description, avec un modèle qui obéit. `untrusted_test` | Essai avec une vraie IA |
 | SEC-4, HTTPS hors réseau local | `url_policy_test`, `app_http_client_test` (redirections comprises), `connection_tester_test` (certificat non reconnu) | |
