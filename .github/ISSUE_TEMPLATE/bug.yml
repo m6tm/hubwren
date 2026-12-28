@@ -1,0 +1,41 @@
+name: Problème / Bug
+description: Quelque chose ne marche pas comme prévu.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Ne collez jamais une clé d'IA, un jeton ou l'adresse privée d'un serveur.** English is welcome."
+  - type: textarea
+    id: what
+    attributes:
+      label: Que se passe-t-il ?
+      description: Et à quoi vous attendiez-vous ? Une capture aide beaucoup.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Comment le reproduire ?
+      placeholder: "1. Ouvrir…\n2. Toucher…"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Hubwren
+      description: Réglages → À propos
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Téléphone et version d'Android
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: IA et type de serveur MCP, si utile
+      placeholder: Claude, serveur avec OAuth

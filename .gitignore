@@ -50,3 +50,8 @@ app.*.map.json
 # Traductions générées par `flutter gen-l10n`
 /lib/core/l10n/app_localizations*.dart
 /android/.kotlin/
+
+# Clés de publication, où qu'elles soient
+*.jks
+*.keystore
+key.properties

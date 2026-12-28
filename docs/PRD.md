@@ -2,6 +2,8 @@
 
 **Statut : MVP (Phase 1) écrit, à valider sur téléphone ; décisions Q1 à Q5 et C1 à C11 validées le 28 décembre 2026.** Reste à fournir : l'appareil de test et les versions minimales. Reconstitué le 28 décembre 2026 à partir des 91 tickets du projet Jira HUB. Aucun PRD d'origine n'a été retrouvé.
 
+Les références HUB-nn renvoient au suivi interne du projet, qui n'est pas public.
+
 **Comment lire ce document**
 - Sans mention particulière, le contenu vient des tickets.
 - **[Proposition]** : complément de rédaction, à valider.

@@ -1,6 +1,7 @@
 name: hubwren
 description: "Client MCP mobile."
 publish_to: 'none'
+repository: https://github.com/m6tm/hubwren
 version: 0.2.0+2
 
 environment:

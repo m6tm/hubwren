@@ -1,0 +1,21 @@
+name: Idée / Feature request
+description: Proposer une amélioration.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Quel besoin ou quelle gêne ?
+      description: English is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Que proposez-vous ?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: Je peux aider à la réaliser

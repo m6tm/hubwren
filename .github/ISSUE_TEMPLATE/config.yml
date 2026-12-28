@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Faille de sécurité / Security issue
+    url: https://github.com/m6tm/hubwren/security/advisories/new
+    about: À signaler en privé, jamais dans un ticket public.
+  - name: Dépannage
+    url: https://github.com/m6tm/hubwren/blob/main/docs/depannage.md
+    about: Les problèmes courants et leurs solutions.

@@ -65,4 +65,4 @@ Fait le 28 décembre 2026 par relecture du code et tests automatiques. **Ce n'es
 
 ## Signaler une faille
 
-Écrivez en privé à la personne responsable du dépôt, sans ouvrir de ticket public. Une adresse dédiée est à créer avant la publication (HUB-84).
+En privé, sans ouvrir de ticket public : voir [SECURITY.md](../SECURITY.md).
