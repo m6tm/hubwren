@@ -10,6 +10,8 @@ class DriftSettingsRepository implements SettingsRepository {
 
   static const _logRetention = 'log_retention_days';
 
+  static const _onboarding = 'onboarding';
+
   final AppDatabase _db;
 
   @override
@@ -27,6 +29,17 @@ class DriftSettingsRepository implements SettingsRepository {
   @override
   Future<Result<void>> writeLogRetentionDays(int? days) =>
       guardDatabase(() => _write(_logRetention, days?.toString()));
+
+  @override
+  Future<Result<OnboardingStage>> readOnboarding() => guardDatabase(
+    () async =>
+        OnboardingStage.values.asNameMap()[await _read(_onboarding)] ??
+        OnboardingStage.welcome,
+  );
+
+  @override
+  Future<Result<void>> writeOnboarding(OnboardingStage stage) =>
+      guardDatabase(() => _write(_onboarding, stage.name));
 
   Future<String?> _read(String name) =>
       (_db.select(_db.settings)..where((t) => t.name.equals(name)))

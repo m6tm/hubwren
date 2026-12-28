@@ -57,6 +57,12 @@ void main() {
     expect(outside, isEmpty);
   });
 
+  test('mcp_dart a une version exacte : chaque mise à jour se décide', () {
+    final exact = RegExp(r'^  mcp_dart: \d+\.\d+\.\d+$', multiLine: true);
+    expect(File('pubspec.yaml').readAsStringSync(), matches(exact));
+    expect('  mcp_dart: ^2.4.5', isNot(matches(exact)));
+  });
+
   test('un seul endroit exécute les outils', () {
     expect(
       [

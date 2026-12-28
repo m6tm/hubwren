@@ -15,6 +15,7 @@ import '../../ai_providers/domain/ai_accounts.dart';
 import '../../ai_providers/presentation/ai_state.dart';
 import '../../permissions/domain/tool_approval.dart';
 import '../../permissions/presentation/approval_screen.dart';
+import '../../servers/presentation/network_state.dart';
 import '../../servers/presentation/server_sessions.dart';
 import '../domain/chat_engine.dart';
 import '../domain/conversation.dart';
@@ -152,6 +153,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     );
     final choice = ref.watch(modelChoiceProvider(_id));
     final error = loading.error ?? messages.error;
+    final offline = ref.watch(networkStateProvider) == NetworkState.offline;
 
     return Scaffold(
       appBar: AppBar(
@@ -220,13 +222,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             : () => setState(() => _limit += _page),
                       ),
               ),
+              NetworkBanner(offlineText: l10n.chatOffline),
               if (choice != null) _ModelProblem(_id, choice),
               _Composer(
                 id: _id,
                 conversation: conversation,
                 input: _input,
                 running: running,
-                ready: choice is ModelReady,
+                ready: choice is ModelReady && !offline,
                 onChanged: _typed,
                 onSend: _send,
               ),

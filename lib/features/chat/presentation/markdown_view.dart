@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/presentation/common.dart';
@@ -349,26 +348,6 @@ class _BlockState extends State<_Block> {
   }
 }
 
-/// Montre l'adresse complète avant d'ouvrir le navigateur : le texte d'un lien
-/// peut mentir, et une adresse peut emporter des données.
-Future<void> openLink(BuildContext context, String url) async {
-  final l10n = context.l10n;
-  final uri = Uri.tryParse(url);
-  if (uri == null || !const {'https', 'http', 'mailto'}.contains(uri.scheme)) {
-    showMessage(context, l10n.linkRefused);
-    return;
-  }
-  final accepted = await confirm(
-    context,
-    title: l10n.linkTitle,
-    body: uri.host.isEmpty ? '$uri' : '${uri.host}\n\n$uri',
-    action: l10n.linkOpen,
-  );
-  if (!accepted) return;
-  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-  if (!opened && context.mounted) showMessage(context, l10n.linkFailed);
-}
-
 class CodeBlock extends StatelessWidget {
   const CodeBlock(this.code, {super.key});
 
@@ -389,7 +368,6 @@ class CodeBlock extends StatelessWidget {
         children: [
           IconButton(
             tooltip: context.l10n.actionCopy,
-            visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.copy, size: 18),
             onPressed: () => copyText(context, code),
           ),

@@ -15,7 +15,9 @@ import '../../../core/presentation/common.dart';
 import '../../ai_providers/domain/ai_provider_config.dart';
 import '../../ai_providers/domain/llm_model.dart';
 import '../../ai_providers/presentation/ai_state.dart';
-import '../../servers/presentation/server_sessions.dart';
+import '../../onboarding/presentation/first_steps.dart';
+import '../../onboarding/presentation/onboarding_state.dart';
+import '../../settings/domain/settings_repository.dart';
 import '../domain/chat_engine.dart';
 import '../domain/conversation.dart';
 import 'chat_state.dart';
@@ -69,6 +71,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       floatingActionButton: blank
           ? null
           : FloatingActionButton.extended(
+              heroTag: null,
               onPressed: () => startConversation(context, ref),
               icon: const Icon(Icons.add_comment_outlined),
               label: Text(l10n.actionNewConversation),
@@ -83,7 +86,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           onAction: () => ref.invalidate(conversationsProvider(query)),
         ),
         _ when list == null => const SkeletonList(),
-        _ when blank => const _FirstSteps(),
+        _ when blank => const _Blank(),
         _ => Column(
           children: [
             Padding(
@@ -126,53 +129,38 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
   }
 }
 
-/// Ce qui manque pour commencer, dans l'ordre.
-class _FirstSteps extends ConsumerWidget {
-  const _FirstSteps();
+/// Aucune conversation : les premiers pas, ou une simple invitation.
+class _Blank extends ConsumerWidget {
+  const _Blank();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final hasKey = ref.watch(aiConfigsProvider).value?.isNotEmpty ?? false;
-    final hasServer =
-        ref.watch(serverSessionsProvider).value?.isNotEmpty ?? false;
-    Widget step(String title, String body, {required bool done, String? to}) =>
-        ListTile(
-          leading: Icon(done ? Icons.check_circle : Icons.circle_outlined),
-          title: Text(title),
-          subtitle: Text(body),
-          trailing: done ? null : const Icon(Icons.chevron_right),
-          onTap: done || to == null ? null : () => context.go(to),
-        );
+    if (ref.watch(onboardingProvider) == OnboardingStage.done) {
+      return CenteredMessage(
+        message: l10n.conversationsEmpty,
+        actionLabel: l10n.actionNewConversation,
+        onAction: () => startConversation(context, ref),
+      );
+    }
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 24),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
           child: Text(
-            l10n.conversationsEmpty,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
+            l10n.firstStepsTitle,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
         ),
+        const FirstStepsList(),
         const SizedBox(height: 16),
-        step(
-          l10n.firstStepKey,
-          l10n.firstStepKeyBody,
-          done: hasKey,
-          to: AppRoutes.aiProviders,
-        ),
-        step(
-          l10n.firstStepServer,
-          l10n.firstStepServerBody,
-          done: hasServer,
-          to: AppRoutes.newServer,
-        ),
-        Padding(
-          padding: const EdgeInsets.all(24),
-          child: FilledButton(
-            onPressed: () => startConversation(context, ref),
-            child: Text(l10n.actionNewConversation),
+        Center(
+          child: TextButton(
+            onPressed: () => ref
+                .read(onboardingProvider.notifier)
+                .move(OnboardingStage.done),
+            child: Text(l10n.firstStepsHide),
           ),
         ),
       ],

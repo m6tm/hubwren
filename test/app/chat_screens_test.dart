@@ -10,6 +10,7 @@ import 'package:hubwren/features/chat/presentation/tool_call_card.dart';
 import 'package:hubwren/features/permissions/domain/action_log.dart';
 import 'package:hubwren/features/permissions/domain/tool_rule.dart';
 import 'package:hubwren/features/servers/domain/mcp_client.dart';
+import 'package:hubwren/features/settings/domain/settings_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/chat_world.dart';
@@ -100,9 +101,10 @@ void main() {
       world = ChatWorld();
       fakes().conversations.rows.clear();
       fakes().aiProviders.rows.clear();
+      fakes().settings.onboarding = OnboardingStage.steps;
       await open(tester);
       expect(find.text('Ajouter une clé d\'IA'), findsOneWidget);
-      await tapText(tester, 'Nouvelle conversation');
+      await tapText(tester, 'Lancer une conversation');
       expect(find.text('Il manque une clé d\'IA'), findsOneWidget);
       await tapText(tester, 'Ajouter une clé');
       expect(find.text('Fournisseurs d\'IA'), findsOneWidget);

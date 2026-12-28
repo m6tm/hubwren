@@ -1,0 +1,75 @@
+name: Vérifications
+
+on:
+  push:
+    branches: [main, develop, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouvel envoi remplace la vérification en cours.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.4
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+
+jobs:
+  code:
+    name: Code et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Flutter
+        run: tools/ci/install_flutter.sh
+      - run: flutter pub get --enforce-lockfile
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test integration_test tools
+      - name: Code généré à jour
+        run: |
+          flutter gen-l10n
+          dart run build_runner build
+          git diff --exit-code
+      - run: flutter analyze
+      - name: Textes et traductions
+        run: dart run tools/check_texts.dart
+      - name: Tests
+        run: flutter test --coverage
+      - name: Couverture du domaine
+        run: dart run tools/check_coverage.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: couverture
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+      - name: Failles connues
+        run: dart run tools/check_vulnerabilities.dart
+
+  android:
+    name: APK et parcours sur émulateur
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Flutter
+        run: tools/ci/install_flutter.sh
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - run: flutter build apk --debug --target-platform android-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-debug-x64
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+      - name: Parcours
+        run: tools/ci/emulator_journeys.sh

@@ -7,14 +7,18 @@ import '../features/ai_providers/presentation/ai_provider_screen.dart';
 import '../features/ai_providers/presentation/ai_providers_screen.dart';
 import '../features/chat/presentation/conversation_screen.dart';
 import '../features/chat/presentation/conversations_screen.dart';
+import '../features/onboarding/presentation/onboarding_state.dart';
+import '../features/onboarding/presentation/welcome_screen.dart';
 import '../features/permissions/presentation/permissions_screen.dart';
 import '../features/servers/presentation/server_detail_screen.dart';
 import '../features/servers/presentation/server_form_screen.dart';
 import '../features/servers/presentation/servers_screen.dart';
+import '../features/settings/domain/settings_repository.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'app_shell.dart';
 
 abstract final class AppRoutes {
+  static const welcome = '/welcome';
   static const chat = '/chat';
   static String conversation(String id) => '/chat/$id';
   static const servers = '/servers';
@@ -31,9 +35,15 @@ final routerProvider = Provider<GoRouter>((ref) {
   final root = GlobalKey<NavigatorState>();
   final router = GoRouter(
     navigatorKey: root,
-    initialLocation: AppRoutes.chat,
+    initialLocation: ref.read(onboardingProvider) == OnboardingStage.welcome
+        ? AppRoutes.welcome
+        : AppRoutes.chat,
     routes: [
       GoRoute(path: '/', redirect: (_, _) => AppRoutes.chat),
+      GoRoute(
+        path: AppRoutes.welcome,
+        builder: (_, _) => const WelcomeScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(navigationShell: shell),
         branches: [

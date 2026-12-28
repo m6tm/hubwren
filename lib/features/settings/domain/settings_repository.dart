@@ -1,5 +1,8 @@
 import '../../../core/errors/result.dart';
 
+/// Premiers pas : l'accueil, puis la liste des étapes, puis plus rien.
+enum OnboardingStage { welcome, steps, done }
+
 abstract interface class SettingsRepository {
   /// Code de la langue choisie, `null` pour celle du téléphone.
   Future<Result<String?>> readLanguage();
@@ -10,4 +13,9 @@ abstract interface class SettingsRepository {
   Future<Result<int?>> readLogRetentionDays();
 
   Future<Result<void>> writeLogRetentionDays(int? days);
+
+  /// [OnboardingStage.welcome] au premier lancement.
+  Future<Result<OnboardingStage>> readOnboarding();
+
+  Future<Result<void>> writeOnboarding(OnboardingStage stage);
 }

@@ -413,7 +413,7 @@ class _FieldState extends State<_Field> {
                     decimal: true,
                   ),
             decoration: isJson
-                ? decoration.copyWith(labelText: '$label (JSON)')
+                ? decoration.copyWith(labelText: l10n.fieldAsJson(label))
                 : decoration,
           ),
         );

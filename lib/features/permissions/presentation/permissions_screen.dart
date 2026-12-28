@@ -211,13 +211,13 @@ class _RulesState extends ConsumerState<_Rules> {
         for (final MapEntry(key: serverId, value: group) in groups.entries) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 4, 0),
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    sessions[serverId]?.server.name ?? l10n.serverGone,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                Text(
+                  sessions[serverId]?.server.name ?? l10n.serverGone,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 TextButton(
                   onPressed: () => _removeAll(
@@ -269,39 +269,40 @@ class _RulesState extends ConsumerState<_Rules> {
                 Expanded(child: Text(l10n.ruleInvalidated)),
               ],
             ),
+          // Sous le nom : à côté, il ne tient pas avec de grands caractères.
+          DecisionMenu(
+            toolName: rule.toolName,
+            current: rule.decision,
+            canAllow: tool != null && server != null,
+            onChanged: (decision) async {
+              if (tool != null && server != null) {
+                return changeDecision(
+                  context,
+                  ref,
+                  server: server,
+                  tool: tool,
+                  decision: decision,
+                );
+              }
+              // Outil inconnu pour le moment : bloquer et redemander restent
+              // possibles.
+              final rules = ref.read(toolRuleRepositoryProvider);
+              final result = await (decision == ToolDecision.block
+                  ? rules.save(
+                      ToolRule(
+                        serverId: rule.serverId,
+                        toolName: rule.toolName,
+                        decision: decision,
+                        createdAt: DateTime.now().toUtc(),
+                      ),
+                    )
+                  : rules.delete(rule.serverId, rule.toolName));
+              if (result case Err(:final failure) when mounted) {
+                showFailure(context, failure);
+              }
+            },
+          ),
         ],
-      ),
-      trailing: DecisionMenu(
-        toolName: rule.toolName,
-        current: rule.decision,
-        canAllow: tool != null && server != null,
-        onChanged: (decision) async {
-          if (tool != null && server != null) {
-            return changeDecision(
-              context,
-              ref,
-              server: server,
-              tool: tool,
-              decision: decision,
-            );
-          }
-          // Outil inconnu pour le moment : bloquer et redemander restent
-          // possibles.
-          final rules = ref.read(toolRuleRepositoryProvider);
-          final result = await (decision == ToolDecision.block
-              ? rules.save(
-                  ToolRule(
-                    serverId: rule.serverId,
-                    toolName: rule.toolName,
-                    decision: decision,
-                    createdAt: DateTime.now().toUtc(),
-                  ),
-                )
-              : rules.delete(rule.serverId, rule.toolName));
-          if (result case Err(:final failure) when mounted) {
-            showFailure(context, failure);
-          }
-        },
       ),
     );
   }

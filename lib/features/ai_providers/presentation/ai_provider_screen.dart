@@ -171,7 +171,15 @@ class _AiProviderScreenState extends ConsumerState<AiProviderScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SelectableText(l10n.aiKeyWhere(_type.keySite)),
+            Text(l10n.aiKeyWhere(_type.keySite)),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => openLink(context, 'https://${_type.keySite}'),
+                icon: const Icon(Icons.open_in_new, size: 18),
+                label: Text(l10n.aiKeySiteOpen),
+              ),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _key,

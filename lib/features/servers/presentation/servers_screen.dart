@@ -26,6 +26,7 @@ class ServersScreen extends ConsumerWidget {
       floatingActionButton: sessions.value?.isEmpty ?? true
           ? null
           : FloatingActionButton.extended(
+              heroTag: null,
               onPressed: () => context.go(AppRoutes.newServer),
               icon: const Icon(Icons.add),
               label: Text(l10n.serverAdd),

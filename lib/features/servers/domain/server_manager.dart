@@ -86,7 +86,11 @@ class ServerManager {
       },
     );
     _networkWatch ??= _connectivity.changes.listen((hasNetwork) {
-      if (hasNetwork && !_paused) _wake(force: true);
+      if (_paused) return;
+      if (hasNetwork) return _wake(force: true);
+      for (final connection in _connections.values) {
+        connection.loseNetwork();
+      }
     });
     _startChecks();
   }
@@ -367,6 +371,19 @@ class _Connection {
     _reload = Timer(const Duration(milliseconds: 300), () {
       if (session.isConnected) unawaited(refresh());
     });
+  }
+
+  /// Le dire tout de suite, sans attendre l'échec du prochain échange.
+  void loseNetwork() {
+    if (const {
+      SessionPhase.disabled,
+      SessionPhase.authRequired,
+    }.contains(session.phase)) {
+      return;
+    }
+    _generation++;
+    cancelRetry();
+    _fail(const NetworkOffline());
   }
 
   void _fail(AppFailure failure) {

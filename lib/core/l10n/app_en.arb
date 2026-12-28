@@ -368,5 +368,48 @@
   "fieldJson": "Invalid JSON.",
   "aboutTitle": "About",
   "aboutVersion": "Version {version}",
-  "aboutLicenses": "Open source licences"
+  "aboutLicenses": "Open source licences",
+  "networkOffline": "Offline. You can still read your conversations.",
+  "networkLimited": "No server is responding. This network may not have internet access.",
+  "chatOffline": "Offline. You can send your message once the network is back.",
+  "welcomeTitle": "Welcome to Hubwren",
+  "welcomeWhat": "Chat with the AI you choose, and let it use your tools: notes, calendar, code…",
+  "welcomeLocal": "No Hubwren account. Your conversations and keys stay on this phone; your messages only go to the AI and servers you choose.",
+  "welcomeConfirm": "The AI asks for your approval before every tool, unless you decide otherwise.",
+  "welcomeStart": "Get started",
+  "welcomeLater": "Later",
+  "welcomeClose": "Close",
+  "firstStepsTitle": "First steps",
+  "firstStepsHide": "Hide first steps",
+  "firstStepsAgain": "See the first steps again",
+  "firstStepChat": "Start a conversation",
+  "firstStepChatBody": "Ask a first question.",
+  "firstStepDone": "Done",
+  "firstStepToDo": "To do",
+  "firstStepNext": "Step {step} of {total}: {title}",
+  "aiKeySiteOpen": "Open this site",
+  "urlHelpTitle": "Where do I find an address?",
+  "urlHelp": "The service you want to use gives it in its documentation, often under “MCP”. It looks like:\n\nhttps://example.com/mcp\nhttp://192.168.1.20:3000/mcp (computer on the same Wi-Fi)",
+  "urlHelpMore": "Learn more about MCP",
+  "@firstStepNext": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldAsJson": "{name} (JSON)",
+  "@fieldAsJson": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

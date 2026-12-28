@@ -813,5 +813,48 @@
       }
     }
   },
-  "aboutLicenses": "Licences open source"
+  "aboutLicenses": "Licences open source",
+  "networkOffline": "Hors ligne. Vos conversations restent consultables.",
+  "networkLimited": "Aucun serveur ne répond. Ce réseau n'a peut-être pas accès à internet.",
+  "chatOffline": "Hors ligne. Vous pourrez envoyer votre message au retour du réseau.",
+  "welcomeTitle": "Bienvenue dans Hubwren",
+  "welcomeWhat": "Discutez avec l'IA de votre choix, et laissez-la utiliser vos outils : notes, agenda, code…",
+  "welcomeLocal": "Pas de compte Hubwren. Vos conversations et vos clés restent sur ce téléphone ; vos messages partent seulement chez l'IA et les serveurs que vous choisissez.",
+  "welcomeConfirm": "L'IA demande votre accord avant chaque outil, sauf si vous en décidez autrement.",
+  "welcomeStart": "Commencer",
+  "welcomeLater": "Plus tard",
+  "welcomeClose": "Fermer",
+  "firstStepsTitle": "Premiers pas",
+  "firstStepsHide": "Masquer les premiers pas",
+  "firstStepsAgain": "Revoir les premiers pas",
+  "firstStepChat": "Lancer une conversation",
+  "firstStepChatBody": "Posez une première question.",
+  "firstStepDone": "Fait",
+  "firstStepToDo": "À faire",
+  "firstStepNext": "Étape {step} sur {total} : {title}",
+  "aiKeySiteOpen": "Ouvrir ce site",
+  "urlHelpTitle": "Où trouver une adresse ?",
+  "urlHelp": "Le service que vous voulez utiliser la donne dans sa documentation, souvent à la rubrique « MCP ». Elle ressemble à :\n\nhttps://exemple.com/mcp\nhttp://192.168.1.20:3000/mcp (ordinateur sur le même Wi-Fi)",
+  "urlHelpMore": "En savoir plus sur MCP",
+  "@firstStepNext": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldAsJson": "{name} (JSON)",
+  "@fieldAsJson": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../errors/failure_text.dart';
 import '../errors/result.dart';
@@ -44,6 +45,26 @@ Future<bool> confirm(
     ),
   );
   return answer ?? false;
+}
+
+/// Montre l'adresse complète avant d'ouvrir le navigateur : le texte d'un lien
+/// peut mentir, et une adresse peut emporter des données.
+Future<void> openLink(BuildContext context, String url) async {
+  final l10n = context.l10n;
+  final uri = Uri.tryParse(url);
+  if (uri == null || !const {'https', 'http', 'mailto'}.contains(uri.scheme)) {
+    showMessage(context, l10n.linkRefused);
+    return;
+  }
+  final accepted = await confirm(
+    context,
+    title: l10n.linkTitle,
+    body: uri.host.isEmpty ? '$uri' : '${uri.host}\n\n$uri',
+    action: l10n.linkOpen,
+  );
+  if (!accepted) return;
+  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!opened && context.mounted) showMessage(context, l10n.linkFailed);
 }
 
 /// Message centré, qui se laisse aussi tirer pour rafraîchir.

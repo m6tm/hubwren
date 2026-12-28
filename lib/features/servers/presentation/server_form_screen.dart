@@ -236,6 +236,24 @@ class _ServerFormScreenState extends ConsumerState<ServerFormScreen> {
                     helperMaxLines: 2,
                   ),
                 ),
+                if (widget.serverId == null)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text(l10n.urlHelpTitle),
+                    childrenPadding: const EdgeInsets.only(bottom: 16),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SelectableText(l10n.urlHelp),
+                      TextButton.icon(
+                        onPressed: () => openLink(
+                          context,
+                          'https://modelcontextprotocol.io',
+                        ),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: Text(l10n.urlHelpMore),
+                      ),
+                    ],
+                  ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.fieldGateway),

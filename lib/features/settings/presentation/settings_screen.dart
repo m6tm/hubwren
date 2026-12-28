@@ -53,6 +53,11 @@ class SettingsScreen extends ConsumerWidget {
               RadioListTile<Locale?>(value: locale, title: Text(label)),
             const Divider(),
             ListTile(
+              title: Text(l10n.firstStepsAgain),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(AppRoutes.welcome),
+            ),
+            ListTile(
               title: Text(l10n.aboutTitle),
               subtitle: Text(l10n.aboutVersion(appVersion)),
             ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/servers/presentation/network_state.dart';
 import 'di/domain_providers.dart';
 
 /// Ouvre les connexions aux serveurs avec l'app, les laisse au repos en
@@ -28,7 +29,10 @@ class _ServerLifecycleState extends ConsumerState<ServerLifecycle> {
         ref.read(serverManagerProvider).pause();
         unawaited(ref.read(chatEngineProvider).flush());
       },
-      onResume: () => ref.read(serverManagerProvider).resume(),
+      onResume: () {
+        ref.invalidate(hasNetworkProvider);
+        ref.read(serverManagerProvider).resume();
+      },
     );
   }
 

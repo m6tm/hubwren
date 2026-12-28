@@ -79,6 +79,15 @@ class FakeSettingsRepository with CanFail implements SettingsRepository {
   Future<Result<void>> writeLanguage(String? code) =>
       attempt(() => language = code);
 
+  OnboardingStage onboarding = OnboardingStage.done;
+
+  @override
+  Future<Result<OnboardingStage>> readOnboarding() => attempt(() => onboarding);
+
+  @override
+  Future<Result<void>> writeOnboarding(OnboardingStage stage) =>
+      attempt(() => onboarding = stage);
+
   int? retentionDays;
 
   @override
